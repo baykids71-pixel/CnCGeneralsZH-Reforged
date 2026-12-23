@@ -113,6 +113,9 @@ static SdlGameEngine::WindowRequest s_windowRequest = { FALSE, FALSE, FALSE, FAL
 #define GENERALS_GUID "685EAFF2-3216-4265-B047-251C5F4B82F3"
 
 #if defined(ZH_PLATFORM_IOS)
+extern "C" int ZH_iOSRunLauncher( char *zeroHourPath, size_t zeroHourPathSize,
+	char *generalsPath, size_t generalsPathSize );
+
 /** Create the app's visible game-data folders in Files on first launch. */
 static bool ensureIosFolder( const char *path )
 {
@@ -388,6 +391,26 @@ static Bool chooseInstallRoot( int argc, char *argv[], const std::vector<std::st
 		request.chooser = chooseFolderFromScript;
 		request.chooserContext = &script;
 	}
+
+#if defined(ZH_PLATFORM_IOS)
+	// The native iPad launcher keeps both external folders in place and remembers
+	// security-scoped bookmarks. The engine receives the two validated roots directly.
+	if (!unattended && !scripted)
+	{
+		char zeroHourPath[ PATH_MAX ], generalsPath[ PATH_MAX ];
+		const int launch = ZH_iOSRunLauncher( zeroHourPath, sizeof( zeroHourPath ),
+			generalsPath, sizeof( generalsPath ) );
+		if (launch != 1)
+		{
+			fprintf( stderr, "generals: iPad launcher was cancelled or could not open.\n" );
+			return FALSE;
+		}
+		request.arguments.push_back( "-root" );
+		request.arguments.push_back( zeroHourPath );
+		request.arguments.push_back( "-generals-root" );
+		request.arguments.push_back( generalsPath );
+	}
+#endif
 
 	PosixInstallChoice choice;
 	if (!PosixChooseInstallRoot( request, choice ))
