@@ -48,7 +48,7 @@ cmake -S "$CODE" -B "$BUILD" -G Xcode \
   -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO \
   -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED=NO
 
-cmake --build "$BUILD" --config "$CONFIG" --target generals zh_overlay_dev --parallel "$JOBS"
+cmake --build "$BUILD" --config "$CONFIG" --target generals zh_overlay --parallel "$JOBS"
 
 APP="$BUILD/$CONFIG/generals.app"
 if [ ! -d "$APP" ]; then
@@ -57,10 +57,10 @@ fi
 [ -n "$APP" ] && [ -d "$APP" ] || fail "Xcode did not produce generals.app."
 [ -f "$APP/Info.plist" ] || fail "The app bundle has no Info.plist."
 
-# Include only the small development overlay. EA game archives and Reforged art are not included.
-mkdir -p "$APP/Overlay"
-[ -d "$BUILD/overlay-dev" ] || fail "The development overlay was not staged."
-rsync -a --delete "$BUILD/overlay-dev/" "$APP/Overlay/"
+# Include the shipped Reforged INI/data overlay. Player-owned EA archives and optional large art archives stay external.
+mkdir -p "$APP/Resources/Overlay"
+[ -d "$BUILD/overlay" ] || fail "The Reforged overlay was not staged."
+rsync -a --delete "$BUILD/overlay/" "$APP/Resources/Overlay/"
 
 EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
 BINARY="$APP/$EXECUTABLE"
