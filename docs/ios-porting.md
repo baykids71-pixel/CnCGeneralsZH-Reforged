@@ -26,7 +26,7 @@ This document tracks the native iOS port of Zero Hour Reforged. The target is an
 ### I2 — sandbox and game-data import
 - Use the app's Documents directory as the writable user-data area.
 - Expose Documents through the iOS Files app; the engine creates a visible README on first launch.
-- Detect Zero Hour plus the original Generals base-game files in `ZH_Generals/`, `Generals/`, or the supported sibling layout.
+- Detect `My Apps/Zero Hour Reforged/` and its sibling `My Apps/Generals/`; the two game folders stay side by side.
 - Resolve the game root from the sandbox; never assume a desktop working directory or external filesystem path.
 - Keep the engine overlay separate from user-provided game archives.
 
@@ -52,9 +52,9 @@ The bootstrap now adds iOS platform detection, an arm64 app-bundle target, an iO
 - [x] Initial iOS CMake platform detection and arm64 app-bundle target
 - [x] iOS FFmpeg cross-build flags (not yet validated on a Mac runner)
 - [x] Unsigned IPA packaging script and iOS Info.plist
-- [x] Codemagic workflow for branch builds and tag-triggered MediaFire IPA uploads
+- [x] Codemagic workflow for branch builds and tag-triggered MEGA IPA uploads
 - [ ] First successful Codemagic iOS compile
 - [ ] SDL3 / UIKit application lifecycle validation
-- [x] Files-app Documents visibility and sandbox game-root discovery (initial implementation; physical-device validation pending)
+- [x] Files-app Documents visibility and `My Apps/Generals` + `My Apps/Zero Hour Reforged` sibling-folder discovery (physical-device validation pending)
 - [ ] Touch UI audit
 - [ ] IPA installation/signing and physical-device validation
