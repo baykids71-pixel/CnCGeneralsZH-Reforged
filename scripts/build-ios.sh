@@ -93,6 +93,32 @@ rm -f "$IPA"
 echo "[ios] App: $APP"
 echo "[ios] IPA: $IPA"
 echo "[ios] IPA size: $(du -h "$IPA" | awk '{print $1}')"
-IPA_BYTES=$(stat -f%z "$IPA")
-if [ "$IPA_BYTES" -gt 104857600 ]; then echo "[ios] WARNING: IPA exceeds the 100 MB target."; else echo "[ios] IPA is within the 100 MB target."; fi
-echo "[ios] This is an unsigned development build; it is not directly installable until signed."
+# Validate the exact app bundle that will be placed in the IPA, not only the build output.
+PAYLOAD_APP="$IPA_DIR/Payload/generals.app"
+PAYLOAD_PLIST="$PAYLOAD_APP/Info.plist"
+[ -d "$PAYLOAD_APP" ] || fail "The IPA payload is missing Payload/generals.app."
+[ -f "$PAYLOAD_PLIST" ] || fail "The IPA payload is missing Info.plist."
+plutil -lint "$PAYLOAD_PLIST"
+PAYLOAD_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PAYLOAD_PLIST")
+[ "$PAYLOAD_BUNDLE_ID" = "$BUNDLE_ID" ] || fail "The packaged IPA bundle ID is '$PAYLOAD_BUNDLE_ID', expected '$BUNDLE_ID'."
+PAYLOAD_EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$PAYLOAD_PLIST")
+[ -x "$PAYLOAD_APP/$PAYLOAD_EXECUTABLE" ] || fail "The packaged IPA executable is missing or not executable."
+[ -d "$PAYLOAD_APP/Resources/Overlay/Data/INI" ] || fail "The packaged Reforged INI overlay is missing."
+INI_COUNT=$(find "$PAYLOAD_APP/Resources/Overlay/Data/INI" -type f | wc -l | tr -d ' ')
+[ "$INI_COUNT" -gt 0 ] || fail "The packaged Reforged INI overlay is empty."
+
+# Check the final archive itself and inspect its embedded Info.plist.
+unzip -tq "$IPA" || fail "The IPA archive failed its integrity test."
+ARCHIVE_PLIST="$BUILD/ipa-Info.plist"
+unzip -p "$IPA" Payload/generals.app/Info.plist > "$ARCHIVE_PLIST"
+plutil -lint "$ARCHIVE_PLIST"
+ARCHIVE_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$ARCHIVE_PLIST")
+[ "$ARCHIVE_BUNDLE_ID" = "$BUNDLE_ID" ] || fail "The archived IPA has an invalid or missing bundle ID."
+
+echo "[ios] Bundle ID verified in app and IPA: $BUNDLE_ID"
+echo "[ios] Reforged INI files packaged: $INI_COUNT"
+echo "[ios] Executable size: $(du -h "$PAYLOAD_APP/$PAYLOAD_EXECUTABLE" | awk '{print $1}')"
+echo "[ios] App bundle size: $(du -sh "$PAYLOAD_APP" | awk '{print $1}')"
+echo "[ios] IPA size: $(du -h "$IPA" | awk '{print $1}')"
+echo "[ios] IPA archive and embedded metadata verified."
+echo "[ios] This is an unsigned development build; signing is still required for installation."
