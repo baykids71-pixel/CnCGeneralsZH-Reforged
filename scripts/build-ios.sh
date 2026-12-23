@@ -79,6 +79,11 @@ xcrun --sdk iphoneos strip -S -x "$BINARY" || fail "Could not strip nonessential
 echo "[ios] Bundle ID verified: $BUNDLE_ID"
 echo "[ios] Executable size after strip: $(du -h "$BINARY" | awk '{print $1}')"
 
+# Normalize the source plist before copying and archiving the app.
+[ ! -L "$APP/Info.plist" ] || fail "The app Info.plist must be a regular file."
+plutil -convert xml1 "$APP/Info.plist" || fail "Could not normalize Info.plist to XML."
+plutil -lint "$APP/Info.plist"
+
 IPA_DIR="$BUILD/ipa-work"
 rm -rf "$IPA_DIR"
 mkdir -p "$IPA_DIR/Payload"
@@ -98,9 +103,9 @@ PAYLOAD_APP="$IPA_DIR/Payload/generals.app"
 PAYLOAD_PLIST="$PAYLOAD_APP/Info.plist"
 [ -d "$PAYLOAD_APP" ] || fail "The IPA payload is missing Payload/generals.app."
 [ -f "$PAYLOAD_PLIST" ] || fail "The IPA payload is missing Info.plist."
-plutil -convert xml1 "$PAYLOAD_PLIST" || fail "Could not normalize the packaged Info.plist to XML."
 [ ! -L "$PAYLOAD_PLIST" ] || fail "The packaged Info.plist must be a regular file, not a symlink."
 plutil -lint "$PAYLOAD_PLIST"
+cmp -s "$APP/Info.plist" "$PAYLOAD_PLIST" || fail "Payload Info.plist differs from the source app."
 PAYLOAD_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PAYLOAD_PLIST")
 [ "$PAYLOAD_BUNDLE_ID" = "$BUNDLE_ID" ] || fail "The packaged IPA bundle ID is '$PAYLOAD_BUNDLE_ID', expected '$BUNDLE_ID'."
 PAYLOAD_EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$PAYLOAD_PLIST")
