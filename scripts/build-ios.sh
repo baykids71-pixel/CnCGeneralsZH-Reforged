@@ -24,6 +24,17 @@ echo "[ios] deployment target: iOS 16.0"
 echo "[ios] architecture: arm64"
 echo "[ios] bundle id: $BUNDLE_ID"
 
+# Build the fingerprint helper for the macOS HOST. CMake is cross-compiling to iOS,
+# so it cannot execute a target-architecture helper during configuration.
+# This standalone tool hashes the committed source manifest and runs natively on the host.
+HOST_TOOLS="$BUILD/host-tools"
+mkdir -p "$HOST_TOOLS"
+HOST_CXX="$(xcrun --find clang++)"
+HOST_FINGERPRINT="$HOST_TOOLS/build_fingerprint"
+"$HOST_CXX" -std=c++11 "$CODE/Tools/fingerprint/build_fingerprint.cpp" -o "$HOST_FINGERPRINT"
+[ -x "$HOST_FINGERPRINT" ] || fail "Could not build the native host fingerprint helper."
+echo "[ios] host fingerprint helper: $HOST_FINGERPRINT"
+
 # Fetch the exact third-party sources pinned by the repository. The game itself is never downloaded.
 "$CODE/Tools/vendor.sh" --no-art
 
@@ -32,6 +43,7 @@ cmake -S "$CODE" -B "$BUILD" -G Xcode \
   -DCMAKE_OSX_SYSROOT="$SDK" \
   -DCMAKE_OSX_ARCHITECTURES=arm64 \
   -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 \
+  -DZH_HOST_BUILD_FINGERPRINT="$HOST_FINGERPRINT" \
   -DZH_IOS_BUNDLE_ID="$BUNDLE_ID" \
   -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO \
   -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED=NO
