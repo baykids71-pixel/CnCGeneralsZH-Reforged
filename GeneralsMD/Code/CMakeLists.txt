@@ -52,6 +52,7 @@ endif()
 # as plain C makes Apple's SDK headers fail at @class / @protocol.
 if(ZH_PLATFORM_IOS)
   enable_language(OBJC)
+  enable_language(OBJCXX)
 endif()
 
 # Optional fixed scheduling target for experiments on Apple silicon. Keep the
@@ -2401,6 +2402,10 @@ if(ZH_PLATFORM_POSIX)
   set_target_properties(generals PROPERTIES CXX_STANDARD 17)
   if(ZH_PLATFORM_IOS)
     # iOS is a real UIKit application bundle, not a desktop executable and not Android's libmain.so.
+    # The native launcher uses UIKit's directory picker before SDL starts the game.
+    target_sources(generals PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Main/iOSLauncher.mm)
+    set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/Main/iOSLauncher.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+    target_link_libraries(generals PRIVATE "-framework UIKit" "-framework UniformTypeIdentifiers")
     set(ZH_IOS_BUNDLE_ID "io.github.baykids71pixel.zerohourreforged" CACHE STRING "CFBundleIdentifier of the iOS app")
     set_target_properties(generals PROPERTIES
       MACOSX_BUNDLE TRUE
