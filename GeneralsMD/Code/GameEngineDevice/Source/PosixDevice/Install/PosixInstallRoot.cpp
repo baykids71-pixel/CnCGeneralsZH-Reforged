@@ -337,10 +337,8 @@ bool PosixChooseInstallRoot( const PosixInstallRequest &request, PosixInstallCho
 	if (request.chooser == NULL)
 	{
 #if defined(ZH_PLATFORM_IOS)
-		choice.problem = "Zero Hour game data was not found. Open Files > On My iPad > Zero Hour Reforged. "
-			"Create two sibling folders there: Generals and Zero Hour Reforged. Put the original Generals files (including "
-			"Textures.big) in Generals, and the Zero Hour Reforged files (including INIZH.big) in Zero Hour Reforged. "
-			"Close and reopen the game after copying the files.";
+		choice.problem = "No game folders were selected. Open Zero Hour Reforged and use its launcher to choose "
+			"the original Generals folder (with Textures.big) and the Zero Hour folder (with INIZH.big).";
 #else
 		choice.problem = "The Zero Hour folder is not known, and there is no way to ask for it here: start the game with "
 			"-root <folder>.";
