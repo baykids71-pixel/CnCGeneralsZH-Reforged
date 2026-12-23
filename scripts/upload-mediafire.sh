@@ -68,24 +68,19 @@ done
 
 LINKS_JSON="$(curl --fail --silent --show-error --get "$API/file/get_links.php" \
   --data-urlencode "quick_key=$QUICKKEY" \
-  --data-urlencode "session_token=$SESSION_TOKEN" \
+  --data-urlencode "link_type=normal_download" \
   --data-urlencode "response_format=json")"
 api_json "$LINKS_JSON"
 SHARE_URL="$(printf '%s' "$LINKS_JSON" | jq -r '.response.links[0].normal_download // .response.links.link[0].normal_download // empty')"
-DIRECT_URL="$(printf '%s' "$LINKS_JSON" | jq -r '.response.links[0].direct_download // .response.links.link[0].direct_download // empty')"
 [ -n "$SHARE_URL" ] || { echo "Upload completed, but MediaFire did not return a share URL." >&2; exit 1; }
 
 OUT_DIR="$(dirname "$IPA")"
 {
   echo "File: $FILENAME"
   echo "MediaFire share/download page: $SHARE_URL"
-  if [ -n "$DIRECT_URL" ]; then
-    echo "Direct download: $DIRECT_URL"
   fi
 } > "$OUT_DIR/MediaFire-link.txt"
 
 echo "MediaFire upload complete."
 echo "Share/download page: $SHARE_URL"
-if [ -n "$DIRECT_URL" ]; then
-  echo "Direct download: $DIRECT_URL"
 fi
