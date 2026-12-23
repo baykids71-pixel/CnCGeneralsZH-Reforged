@@ -105,8 +105,8 @@ static BOOL ZHValidZeroHourFolder(NSURL *url)
         configuration.title = @"PLAY";
         configuration.baseBackgroundColor = [UIColor colorWithRed:0.08 green:0.42 blue:0.82 alpha:1];
         configuration.baseForegroundColor = UIColor.whiteColor;
-        configuration.cornerStyle = UIButtonConfigurationCornerStyle large;
-        configuration.buttonSize = UIButtonConfigurationSize large;
+        configuration.cornerStyle = UIButtonConfigurationCornerStyleLarge;
+        configuration.buttonSize = UIButtonConfigurationSizeLarge;
         play.configuration = configuration;
     } else {
         [play setTitle:@"PLAY" forState:UIControlStateNormal];
