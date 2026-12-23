@@ -57,11 +57,17 @@ workflows:
           IPA="$CM_BUILD_DIR/build-ios/ZeroHourReforged-iOS-unsigned.ipa"
           [ -s "$IPA" ] || { echo "IPA not found: $IPA"; exit 1; }
           export GH_TOKEN="$GITHUB_TOKEN"
-          gh release create "$CM_TAG" \
-            --repo baykids71-pixel/CnCGeneralsZH-Reforged \
-            --title "Zero Hour Reforged iOS ${CM_TAG}" \
-            --generate-notes \
-            "$IPA"
+          REPO="baykids71-pixel/CnCGeneralsZH-Reforged"
+          if gh release view "$CM_TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release already exists; uploading/replacing the IPA asset."
+            gh release upload "$CM_TAG" "$IPA" --repo "$REPO" --clobber
+          else
+            gh release create "$CM_TAG" \
+              --repo "$REPO" \
+              --title "Zero Hour Reforged iOS ${CM_TAG}" \
+              --generate-notes \
+              "$IPA"
+          fi
 
     artifacts:
       - build-ios/ZeroHourReforged-iOS-unsigned.ipa
