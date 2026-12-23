@@ -7,7 +7,7 @@ workflows:
     environment:
       xcode: latest
       groups:
-        - github_credentials
+        - mediafire_credentials
       vars:
         ZH_IOS_BUNDLE_ID: io.github.baykids71pixel.zerohourreforged
         ZH_BUILD_JOBS: "4"
@@ -32,10 +32,11 @@ workflows:
           if ! command -v cmake >/dev/null 2>&1; then
             brew install cmake
           fi
-          if ! command -v gh >/dev/null 2>&1; then
-            brew install gh
+          if ! command -v jq >/dev/null 2>&1; then
+            brew install jq
           fi
           cmake --version
+          jq --version
           xcodebuild -version
 
       - name: Build unsigned iOS IPA
@@ -43,52 +44,15 @@ workflows:
           set -euo pipefail
           bash ./scripts/build-ios.sh
 
-      - name: Publish build to GitHub Releases
+      - name: Upload IPA to MediaFire
         script: |
           set -euo pipefail
-          if [ -z "${GITHUB_TOKEN:-}" ]; then
-            echo "GITHUB_TOKEN is missing. Add it as a Secret in Codemagic app Environment variables."
-            exit 1
-          fi
           IPA="$CM_BUILD_DIR/build-ios/ZeroHourReforged-iOS-unsigned.ipa"
           [ -s "$IPA" ] || { echo "IPA not found: $IPA"; exit 1; }
-          export GH_TOKEN="$GITHUB_TOKEN"
-          REPO="baykids71-pixel/CnCGeneralsZH-Reforged"
-
-          if [ -n "${CM_TAG:-}" ]; then
-            RELEASE_TAG="$CM_TAG"
-            RELEASE_TITLE="Zero Hour Reforged iOS ${CM_TAG}"
-            PRERELEASE_FLAG=""
-          else
-            # Every branch build updates one rolling development release.
-            RELEASE_TAG="ios-dev"
-            RELEASE_TITLE="Zero Hour Reforged iOS Development"
-            PRERELEASE_FLAG="--prerelease"
-            echo "Branch build: publishing/updating the rolling ios-dev GitHub Release."
-          fi
-
-          if gh release view "$RELEASE_TAG" --repo "$REPO" >/dev/null 2>&1; then
-            echo "Release exists; uploading/replacing the IPA asset."
-            gh release upload "$RELEASE_TAG" "$IPA" --repo "$REPO" --clobber
-          else
-            echo "Creating GitHub Release $RELEASE_TAG."
-            if [ -n "$PRERELEASE_FLAG" ]; then
-              gh release create "$RELEASE_TAG" \
-                --repo "$REPO" \
-                --title "$RELEASE_TITLE" \
-                --generate-notes \
-                "$PRERELEASE_FLAG" \
-                "$IPA"
-            else
-              gh release create "$RELEASE_TAG" \
-                --repo "$REPO" \
-                --title "$RELEASE_TITLE" \
-                --generate-notes \
-                "$IPA"
-            fi
-          fi
+          bash ./scripts/upload-mediafire.sh "$IPA"
 
     artifacts:
       - build-ios/ZeroHourReforged-iOS-unsigned.ipa
+      - build-ios/MediaFire-link.txt
       - build-ios/**/generals.app/**
       - /tmp/xcodebuild_logs/*.log
