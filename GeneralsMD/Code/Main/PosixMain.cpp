@@ -309,7 +309,7 @@ static Bool chooseInstallRoot( int argc, char *argv[], const std::vector<std::st
 	std::string dialogFailure;
 	const bool gameMode = inSteamGameMode();
 	#if defined(ZH_PLATFORM_IOS)
-	request.chooser = NULL; // iOS uses the Files app's Documents folder; the desktop SDL folder dialog is not available here.
+	request.chooser = NULL; // iPadOS folder selection is handled by the native launcher below.
 #else
 	request.chooser = unattended || gameMode ? NULL : chooseFolderWithSdl;
 #endif
