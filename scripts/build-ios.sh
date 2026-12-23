@@ -15,6 +15,20 @@ fail() { echo "[ios] ERROR: $1" >&2; exit 1; }
 command -v xcodebuild >/dev/null 2>&1 || fail "Xcode is required."
 command -v xcrun >/dev/null 2>&1 || fail "Xcode command line tools are required."
 command -v cmake >/dev/null 2>&1 || fail "CMake is required (brew install cmake)."
+# Reject symlinks that escape the packaged app bundle.
+while IFS= read -r link; do
+  target="$(readlink "$link")"
+  case "$target" in
+    /*) echo "ERROR: absolute symlink in IPA payload: $link -> $target" >&2; exit 1 ;;
+  esac
+  resolved="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$link")"
+  case "$resolved" in
+    "$(cd "$IPA_DIR/Payload/generals.app" && pwd -P)"/*) ;;
+    *) echo "ERROR: escaping symlink: $link -> $target" >&2; exit 1 ;;
+  esac
+done < <(find "$IPA_DIR/Payload/generals.app" -type l)
+echo "Symlink validation passed."
+
 command -v zip >/dev/null 2>&1 || fail "zip is required."
 
 SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
