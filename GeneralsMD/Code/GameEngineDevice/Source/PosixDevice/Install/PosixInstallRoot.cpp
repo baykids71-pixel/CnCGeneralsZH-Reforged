@@ -40,7 +40,7 @@ const char ZERO_HOUR_ARCHIVE[] = "INIZH.big";
 const char BASE_GAME_ARCHIVE[] = "Textures.big";
 
 // Win32BIGFileSystem::init's places for the base game, relative to the Zero Hour folder.
-const char *const BASE_GAME_FOLDERS[] = { "", "ZH_Generals", "../Command & Conquer Generals",
+const char *const BASE_GAME_FOLDERS[] = { "", "ZH_Generals", "Generals", "Command & Conquer Generals", "../Command & Conquer Generals",
 	"../Command & Conquer(tm) Generals" };
 const char FIRST_DECADE_GENERALS_FOLDER[] = "Command & Conquer(tm) Generals";
 
@@ -322,7 +322,7 @@ bool PosixChooseInstallRoot( const PosixInstallRequest &request, PosixInstallCho
 #if defined(ZH_PLATFORM_IOS)
 		choice.problem = "Zero Hour game data was not found. Open Files > On My iPad > Zero Hour Reforged. "
 			"Create a folder named 'Zero Hour Reforged' there, put INIZH.big and the other Zero Hour files inside it, "
-			"then put the original Generals files (including Textures.big) in its ZH_Generals subfolder. Close and "
+			"then put the original Generals files (including Textures.big) in its ZH_Generals or Generals subfolder. Close and "
 			"reopen the game after copying the files.";
 #else
 		choice.problem = "The Zero Hour folder is not known, and there is no way to ask for it here: start the game with "
