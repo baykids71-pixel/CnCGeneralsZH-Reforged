@@ -136,15 +136,26 @@ static void ensureIosDocumentsDirectory()
 	if (home == NULL || home[0] == '\0')
 		return;
 
-	char documents[ PATH_MAX ], generals[ PATH_MAX ], zeroHour[ PATH_MAX ], readme[ PATH_MAX ];
+	char documents[ PATH_MAX ], myApps[ PATH_MAX ], oldGenerals[ PATH_MAX ], oldZeroHour[ PATH_MAX ];
+	char generals[ PATH_MAX ], zeroHour[ PATH_MAX ], readme[ PATH_MAX ];
 	if (snprintf( documents, sizeof( documents ), "%s/Documents", home ) >= (int)sizeof( documents )
 		|| !ensureIosFolder( documents ))
 		return;
-	if (snprintf( generals, sizeof( generals ), "%s/Generals", documents ) >= (int)sizeof( generals )
-		|| !ensureIosFolder( generals ))
+
+	// Migrate the two folders from the previous My Apps layout without overwriting user data.
+	if (snprintf( myApps, sizeof( myApps ), "%s/My Apps", documents ) >= (int)sizeof( myApps )
+		|| snprintf( oldGenerals, sizeof( oldGenerals ), "%s/Generals", myApps ) >= (int)sizeof( oldGenerals )
+		|| snprintf( oldZeroHour, sizeof( oldZeroHour ), "%s/Zero Hour Reforged", myApps ) >= (int)sizeof( oldZeroHour )
+		|| snprintf( generals, sizeof( generals ), "%s/Generals", documents ) >= (int)sizeof( generals )
+		|| snprintf( zeroHour, sizeof( zeroHour ), "%s/Zero Hour Reforged", documents ) >= (int)sizeof( zeroHour ))
 		return;
-	if (snprintf( zeroHour, sizeof( zeroHour ), "%s/Zero Hour Reforged", documents ) >= (int)sizeof( zeroHour )
-		|| !ensureIosFolder( zeroHour ))
+	if (access( oldGenerals, F_OK ) == 0 && access( generals, F_OK ) != 0)
+		rename( oldGenerals, generals );
+	if (access( oldZeroHour, F_OK ) == 0 && access( zeroHour, F_OK ) != 0)
+		rename( oldZeroHour, zeroHour );
+	rmdir( myApps ); // succeeds only when the old folder is now empty
+
+	if (!ensureIosFolder( generals ) || !ensureIosFolder( zeroHour ))
 		return;
 
 	if (snprintf( readme, sizeof( readme ), "%s/README-Game-Data.txt", documents ) >= (int)sizeof( readme ))
