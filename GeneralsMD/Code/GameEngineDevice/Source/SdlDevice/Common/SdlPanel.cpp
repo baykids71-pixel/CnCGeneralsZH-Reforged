@@ -22,7 +22,7 @@
 
 #include <math.h>
 
-#if defined(__APPLE__)
+#if defined(ZH_PLATFORM_MACOS)
 #include <CoreGraphics/CoreGraphics.h>
 #include <IOKit/graphics/IOGraphicsTypes.h>
 
