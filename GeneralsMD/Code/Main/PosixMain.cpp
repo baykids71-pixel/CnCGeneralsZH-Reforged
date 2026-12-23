@@ -112,6 +112,40 @@ static SdlGameEngine::WindowRequest s_windowRequest = { FALSE, FALSE, FALSE, FAL
 // WinMain's GENERALS_GUID, the name of its one-copy mutex; here the name of a lock file.
 #define GENERALS_GUID "685EAFF2-3216-4265-B047-251C5F4B82F3"
 
+#if defined(ZH_PLATFORM_IOS)
+/** Create the app's user-visible Files/Documents area on first launch. */
+static void ensureIosDocumentsDirectory()
+{
+	const char *home = getenv( "HOME" );
+	if (home == NULL || home[0] == '\0')
+		return;
+	char documents[ PATH_MAX ];
+	if (snprintf( documents, sizeof( documents ), "%s/Documents", home ) >= (int)sizeof( documents ))
+		return;
+	if (mkdir( documents, 0755 ) != 0 && errno != EEXIST)
+	{
+		fprintf( stderr, "generals: cannot create iOS Documents folder '%s': %s\\n", documents, strerror( errno ) );
+		return;
+	}
+	char readme[ PATH_MAX ];
+	if (snprintf( readme, sizeof( readme ), "%s/README-Game-Data.txt", documents ) >= (int)sizeof( readme ))
+		return;
+	if (access( readme, F_OK ) != 0)
+	{
+		FILE *file = fopen( readme, "w" );
+		if (file != NULL)
+		{
+			fputs( "ZERO HOUR REFORGED - GAME DATA\\n\\n"
+				"Create a folder named 'Zero Hour Reforged' here.\\n"
+				"Put the Zero Hour files in that folder, including INIZH.big.\\n"
+				"Put the original Generals files (including Textures.big) in its ZH_Generals subfolder.\\n"
+				"Then close and reopen Zero Hour Reforged.\\n", file );
+			fclose( file );
+		}
+	}
+}
+#endif
+
 // The player's choice of folder, through SDL's native dialog (NSOpenPanel on macOS).  The dialog answers
 // asynchronously, maybe on another thread, so the answer is handed over under a lock.
 struct FolderAnswer
@@ -303,7 +337,11 @@ static Bool chooseInstallRoot( int argc, char *argv[], const std::vector<std::st
 	request.registryFile = findRegistryFile( buffer, sizeof( buffer ) ) ? buffer : "";
 	std::string dialogFailure;
 	const bool gameMode = inSteamGameMode();
+	#if defined(ZH_PLATFORM_IOS)
+	request.chooser = NULL; // iOS uses the Files app's Documents folder; the desktop SDL folder dialog is not available here.
+#else
 	request.chooser = unattended || gameMode ? NULL : chooseFolderWithSdl;
+#endif
 	request.chooserContext = &dialogFailure;
 	ScriptedAnswers script;
 	const char *answers = getenv( "ZH_TEST_CHOOSER_ANSWERS" );
@@ -437,6 +475,9 @@ static Bool takeOneCopyLock( void )
 //=============================================================================
 int main( int argc, char *argv[] )
 {
+#if defined(ZH_PLATFORM_IOS)
+	ensureIosDocumentsDirectory();
+#endif
 	GameSpeed_markMainStarted();
 #if defined(_DEBUG) || defined(_INTERNAL)
 	{
