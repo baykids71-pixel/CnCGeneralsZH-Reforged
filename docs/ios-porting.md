@@ -1,0 +1,56 @@
+# iOS / iPadOS port plan
+
+This document tracks the native iOS port of Zero Hour Reforged. The target is an arm64 iOS app using SDL3's Metal GPU backend; it is not a Wine wrapper and it does not reuse the Android APK.
+
+## Device and release target
+
+- Initial device: iPad mini 6 (Apple A15), arm64.
+- Minimum deployment target: iOS 16.0.
+- Renderer: SDL3 GPU with Metal.
+- First deliverable: a development .app / unsigned IPA containing the engine and the fork overlay, but no EA game archives.
+- Game data remains the player's own files. The app must expose a clear Files-app import path inside its sandbox.
+
+## Work stages
+
+### I0 — platform and toolchain
+- Add an explicit `ZH_PLATFORM_IOS` CMake platform while retaining the shared POSIX device layer.
+- Keep macOS-only bundle scripts and macOS deployment flags out of iOS builds.
+- Add an iOS arm64 toolchain/configuration and a macOS GitHub Actions runner that can configure and compile the iOS target.
+- Cross-build FFmpeg for iOS arm64 (the current POSIX FFmpeg helper only describes macOS/Linux and Android).
+
+### I1 — application entry and lifecycle
+- Verify SDL3's iOS entry-point path for the pinned SDL3 revision.
+- Build a real iOS application bundle with its own Info.plist, launch assets, orientation policy and bundle identifier.
+- Handle suspend/resume and foreground/background transitions without leaving the GPU device bound to a stale drawable.
+
+### I2 — sandbox and game-data import
+- Use the app's Documents directory as the writable user-data area.
+- Expose Documents through the iOS Files app and support importing the user's Zero Hour archives.
+- Resolve the game root from the sandbox; never assume a desktop working directory or external filesystem path.
+- Keep the engine overlay separate from user-provided game archives.
+
+### I3 — touch and display
+- Reuse the SDL finger-event path and audit the existing Android two-thumb controls for iPad layouts.
+- Add iPad-safe scaling, safe-area handling, landscape orientation and multitouch testing.
+- Preserve mouse/keyboard support for external accessories.
+
+### I4 — packaging and validation
+- Produce an arm64 .app and an unsigned IPA artifact for external signing.
+- Validate bundle structure, linked frameworks, Metal shader compilation, archive discovery and startup without game data.
+- Test on a physical iPad before calling the port playable.
+
+## Known gaps at the start
+
+The upstream CMake platform detection currently names Windows, macOS, Linux and Android; iOS is not a first-class target. The POSIX entry point is currently a desktop `main()`, Android builds a shared `libmain.so`, and the macOS bundle target is not an iOS app bundle. These need explicit treatment before an IPA can be considered valid.
+
+## Status
+
+- [x] Dedicated branch created: `ios/port-bootstrap`
+- [x] Repository write access confirmed
+- [x] Initial source audit completed
+- [ ] iOS CMake platform
+- [ ] iOS FFmpeg cross-build
+- [ ] SDL3 / UIKit application lifecycle
+- [ ] Files-app game-data import
+- [ ] Touch UI audit
+- [ ] IPA packaging and physical-device validation
