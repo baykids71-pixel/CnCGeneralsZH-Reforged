@@ -19,14 +19,7 @@
 
 A push to `ios/port-bootstrap` runs a build and stores the IPA as a Codemagic artifact. It does not publish a GitHub Release.
 
-After the iOS build is known to pass, create a version tag on the branch:
-
-```sh
-git tag ios-v0.1.0
-git push origin ios-v0.1.0
-```
-
-Codemagic builds that tag and uploads `ZeroHourReforged-iOS-unsigned.ipa` to the GitHub Release `ios-v0.1.0`. Use a new tag for each release; GitHub does not allow reusing an existing release tag.
+After the iOS build is known to pass, open the repository's **Releases** page and choose **Draft a new release**. Create a new tag named `ios-v0.1.0` (or the next version), choose the `ios/port-bootstrap` target, then publish the release. The tag event starts Codemagic. Once the build succeeds, Codemagic uploads `ZeroHourReforged-iOS-unsigned.ipa` to that release. The workflow also handles a release that already exists and replaces an earlier IPA asset for the same tag. Use a new tag for each version.
 
 ## Important status
 
