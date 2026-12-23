@@ -207,7 +207,7 @@ static BOOL ZHValidZeroHourFolder(NSURL *url)
                                     relativeToURL:nil
                               bookmarkDataIsStale:&stale
                                             error:&error];
-    if (!url || error) return;
+    if (!url || error || stale) return;
     if (![url startAccessingSecurityScopedResource])
         return;
 
