@@ -66,9 +66,18 @@ EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.p
 BINARY="$APP/$EXECUTABLE"
 [ -f "$BINARY" ] || fail "The app executable '$EXECUTABLE' is missing."
 lipo -verify_arch arm64 "$BINARY" || fail "The app executable is not arm64."
+# Force and verify the bundle metadata before packaging.
 plutil -lint "$APP/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $BUNDLE_ID" "$APP/Info.plist" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string $BUNDLE_ID" "$APP/Info.plist"
+/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist" | grep -Fxq "$BUNDLE_ID" || fail "CFBundleIdentifier is missing or incorrect."
+/usr/libexec/PlistBuddy -c 'Print :CFBundlePackageType' "$APP/Info.plist" | grep -qx APPL || fail "CFBundlePackageType must be APPL."
 /usr/libexec/PlistBuddy -c 'Print :UIFileSharingEnabled' "$APP/Info.plist" | grep -qx true || fail "Files sharing keys are missing: UIFileSharingEnabled must be true."
 /usr/libexec/PlistBuddy -c 'Print :LSSupportsOpeningDocumentsInPlace' "$APP/Info.plist" | grep -qx true || fail "Files sharing keys are missing: LSSupportsOpeningDocumentsInPlace must be true."
+
+# Remove nonessential local/debug symbols while preserving the arm64 executable.
+xcrun --sdk iphoneos strip -S -x "$BINARY" || fail "Could not strip nonessential symbols from the iOS executable."
+echo "[ios] Bundle ID verified: $BUNDLE_ID"
+echo "[ios] Executable size after strip: $(du -h "$BINARY" | awk '{print $1}')"
 
 IPA_DIR="$BUILD/ipa-work"
 rm -rf "$IPA_DIR"
@@ -78,9 +87,12 @@ IPA="$BUILD/ZeroHourReforged-iOS-unsigned.ipa"
 rm -f "$IPA"
 (
   cd "$IPA_DIR"
-  /usr/bin/zip -qry "$IPA" Payload
+  /usr/bin/zip -9qry "$IPA" Payload
 )
 [ -s "$IPA" ] || fail "IPA packaging failed."
 echo "[ios] App: $APP"
 echo "[ios] IPA: $IPA"
+echo "[ios] IPA size: $(du -h "$IPA" | awk '{print $1}')"
+IPA_BYTES=$(stat -f%z "$IPA")
+if [ "$IPA_BYTES" -gt 104857600 ]; then echo "[ios] WARNING: IPA exceeds the 100 MB target."; else echo "[ios] IPA is within the 100 MB target."; fi
 echo "[ios] This is an unsigned development build; it is not directly installable until signed."
