@@ -35,6 +35,13 @@
 #include <algorithm>
 #include <mutex>
 
+// POSIX (including iOS) exposes case-insensitive comparison as strcasecmp.
+// Keep the engine's existing stricmp call portable without changing Windows.
+#if !defined(_WIN32)
+#include <strings.h>
+#define stricmp strcasecmp
+#endif
+
 #define DEFINE_PARTICLE_SYSTEM_NAMES
 
 #include "Common/FileSystem.h"
