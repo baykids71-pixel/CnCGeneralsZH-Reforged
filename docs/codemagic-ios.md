@@ -11,7 +11,7 @@
 
 1. Add the GitHub repository `baykids71-pixel/CnCGeneralsZH-Reforged` to Codemagic.
 2. In the Codemagic app settings, open **Environment variables**.
-3. Add `GITHUB_TOKEN`. Mark it as **Secret**. Use a GitHub fine-grained personal access token restricted to this repository with **Contents: Read and write** permission. Never commit the token to this repository or paste it into chat.
+3. Create an environment variable group named `github_credentials`. Inside it, add `GITHUB_TOKEN` and mark it as **Secret**. Use a GitHub fine-grained personal access token restricted to this repository with **Contents: Read and write** permission. Never commit the token to this repository or paste it into chat.
 4. In the Codemagic app's **Webhooks** settings, create/update the GitHub webhook. Ensure tag creation and pushes are included.
 5. In Codemagic, scan the `ios/port-bootstrap` branch for `codemagic.yaml`, then select workflow `ios-dev-ipa`.
 
