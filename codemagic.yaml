@@ -6,8 +6,9 @@ workflows:
 
     environment:
       xcode: latest
+      groups:
+        - github_credentials
       vars:
-        GITHUB_TOKEN: $GITHUB_TOKEN
         ZH_IOS_BUNDLE_ID: io.github.baykids71pixel.zerohourreforged
         ZH_BUILD_JOBS: "4"
 
@@ -28,7 +29,9 @@ workflows:
       - name: Install build tools
         script: |
           set -euo pipefail
-          brew install cmake
+          if ! command -v cmake >/dev/null 2>&1; then
+            brew install cmake
+          fi
           if ! command -v gh >/dev/null 2>&1; then
             brew install gh
           fi
@@ -38,7 +41,7 @@ workflows:
       - name: Build unsigned iOS IPA
         script: |
           set -euo pipefail
-          ./scripts/build-ios.sh
+          bash ./scripts/build-ios.sh
 
       - name: Publish tagged build to GitHub Releases
         script: |
