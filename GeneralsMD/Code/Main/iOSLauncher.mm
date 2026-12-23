@@ -10,17 +10,9 @@
 
 #include <cstdio>
 #include <cstring>
-#include <sys/stat.h>
-
 static NSString * const kGeneralsBookmark = @"ZHGeneralsFolderBookmark";
 static NSString * const kZeroHourBookmark = @"ZHZeroHourFolderBookmark";
 static NSMutableArray<NSURL *> *gSecurityScopedURLs;
-
-static BOOL ZHIsDirectory(NSString *path)
-{
-    BOOL isDirectory = NO;
-    return [[NSFileManager defaultManager] fileExistsAtPath:path isDirectory:&isDirectory] && isDirectory;
-}
 
 static BOOL ZHHasFile(NSString *folder, NSString *name)
 {
@@ -44,6 +36,8 @@ static BOOL ZHValidZeroHourFolder(NSURL *url)
 @property(nonatomic, strong) UILabel *generalsStatus;
 @property(nonatomic, strong) UILabel *zeroHourStatus;
 @property(nonatomic, strong) UIButton *playButton;
+@property(nonatomic, strong) UIButton *generalsChooseButton;
+@property(nonatomic, strong) UIButton *zeroHourChooseButton;
 @property(nonatomic, strong) NSURL *generalsURL;
 @property(nonatomic, strong) NSURL *zeroHourURL;
 @property(nonatomic, assign) NSInteger pickingKind;
@@ -177,6 +171,8 @@ static BOOL ZHValidZeroHourFolder(NSURL *url)
     choose.tintColor = [UIColor colorWithRed:0.32 green:0.68 blue:1 alpha:1];
     choose.tag = kind;
     [choose addTarget:self action:@selector(choosePressed:) forControlEvents:UIControlEventTouchUpInside];
+    if (kind == 1) self.generalsChooseButton = choose;
+    else self.zeroHourChooseButton = choose;
     [content addArrangedSubview:choose];
 
     [NSLayoutConstraint activateConstraints:@[
@@ -230,6 +226,10 @@ static BOOL ZHValidZeroHourFolder(NSURL *url)
     BOOL ready = self.generalsURL != nil && self.zeroHourURL != nil;
     self.playButton.enabled = ready;
     self.playButton.alpha = ready ? 1.0 : 0.38;
+    [self.generalsChooseButton setTitle:(self.generalsURL ? @"Change Generals Folder" : @"Choose Generals Folder")
+                               forState:UIControlStateNormal];
+    [self.zeroHourChooseButton setTitle:(self.zeroHourURL ? @"Change Zero Hour Folder" : @"Choose Zero Hour Folder")
+                               forState:UIControlStateNormal];
 }
 
 - (void)choosePressed:(UIButton *)sender
