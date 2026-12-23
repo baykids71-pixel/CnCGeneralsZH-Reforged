@@ -58,3 +58,8 @@ The bootstrap now adds iOS platform detection, an arm64 app-bundle target, an iO
 - [x] Files-app Documents visibility and `My Apps/Generals` + `My Apps/Zero Hour Reforged` sibling-folder discovery (physical-device validation pending)
 - [ ] Touch UI audit
 - [ ] IPA installation/signing and physical-device validation
+
+
+## Codemagic MEGA publishing
+
+The `ios-dev-ipa` workflow uploads each successful unsigned IPA to MEGA when the `mega_credentials` environment-variable group is configured in Codemagic. Add `MEGA_EMAIL` and `MEGA_PASSWORD` as Secret variables in that group. `MEGA_REMOTE_DIR` is optional; it defaults to `/ZeroHourReforgedBuilds`. The workflow also keeps the IPA as a Codemagic artifact and writes the public link to `build-ios/MEGA-link.txt`.
