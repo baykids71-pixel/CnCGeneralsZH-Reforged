@@ -115,6 +115,23 @@ static SdlGameEngine::WindowRequest s_windowRequest = { FALSE, FALSE, FALSE, FAL
 #if defined(ZH_PLATFORM_IOS)
 extern "C" int ZH_iOSRunLauncher( char *zeroHourPath, size_t zeroHourPathSize,
 	char *generalsPath, size_t generalsPathSize );
+
+/** Remove only the empty legacy My Apps folders created by earlier development builds. */
+static void cleanupLegacyIosMyApps()
+{
+	const char *home = getenv( "HOME" );
+	if (home == NULL || home[0] == '\0')
+		return;
+	char myApps[ PATH_MAX ], generals[ PATH_MAX ], zeroHour[ PATH_MAX ];
+	if (snprintf( myApps, sizeof( myApps ), "%s/Documents/My Apps", home ) >= (int)sizeof( myApps )
+		|| snprintf( generals, sizeof( generals ), "%s/Generals", myApps ) >= (int)sizeof( generals )
+		|| snprintf( zeroHour, sizeof( zeroHour ), "%s/Zero Hour Reforged", myApps ) >= (int)sizeof( zeroHour ))
+		return;
+	// rmdir removes empty directories only; any user files are left untouched.
+	rmdir( generals );
+	rmdir( zeroHour );
+	rmdir( myApps );
+}
 #endif
 
 // The player's choice of folder, through SDL's native dialog (NSOpenPanel on macOS).  The dialog answers
@@ -466,6 +483,9 @@ static Bool takeOneCopyLock( void )
 //=============================================================================
 int main( int argc, char *argv[] )
 {
+#if defined(ZH_PLATFORM_IOS)
+	cleanupLegacyIosMyApps();
+#endif
 	GameSpeed_markMainStarted();
 #if defined(_DEBUG) || defined(_INTERNAL)
 	{
