@@ -940,6 +940,13 @@ set(GS_SECURESECONNECT  OFF CACHE BOOL "" FORCE)
 set(GS_BUILD_TESTS      OFF CACHE BOOL "" FORCE)
 set(GS_INCLUDE_VOICE    OFF CACHE BOOL "" FORCE)
 add_subdirectory(${LIBSRC}/GameSpy ${CMAKE_CURRENT_BINARY_DIR}/gamespy)
+# The GameSpy SDK hard-codes its archive output to build-ios/Release on Xcode,
+# while the iOS app and the other static libraries use Release-iphoneos.
+# Keep the aggregate archive beside the iOS link inputs so the app linker can find it.
+if(ZH_PLATFORM_IOS AND TARGET gamespy)
+  set_target_properties(gamespy PROPERTIES
+    ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>-iphoneos")
+endif()
 # Each SDK library sets POSITION_INDEPENDENT_CODE to BUILD_SHARED_LIBS, off here, which overrides the
 # NDK's default; Android's game is a shared library (libmain.so), and LLD refuses non-PIC code in one.
 if(ZH_PLATFORM_ANDROID)
@@ -2387,6 +2394,7 @@ if(ZH_PLATFORM_POSIX)
       MACOSX_BUNDLE_GUI_IDENTIFIER "${ZH_IOS_BUNDLE_ID}"
       MACOSX_BUNDLE_BUNDLE_NAME "Zero Hour Reforged"
       XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
+      XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${ZH_IOS_BUNDLE_ID}"
       XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED "NO"
       XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED "NO"
       XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "")
