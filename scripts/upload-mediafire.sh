@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-IPA="\${1:-}"
+IPA="${1:-}"
 if [ -z "$IPA" ] || [ ! -s "$IPA" ]; then
   echo "Usage: $0 /path/to/ZeroHourReforged-iOS-unsigned.ipa" >&2
   exit 2
 fi
 
-: "\${MEDIAFIRE_EMAIL:?Add MEDIAFIRE_EMAIL as a Codemagic Secret}"
-: "\${MEDIAFIRE_PASSWORD:?Add MEDIAFIRE_PASSWORD as a Codemagic Secret}"
-: "\${MEDIAFIRE_APP_ID:?Add MEDIAFIRE_APP_ID as a Codemagic Secret}"
-: "\${MEDIAFIRE_API_KEY:?Add MEDIAFIRE_API_KEY as a Codemagic Secret}"
+: "${MEDIAFIRE_EMAIL:?Add MEDIAFIRE_EMAIL as a Codemagic Secret}"
+: "${MEDIAFIRE_PASSWORD:?Add MEDIAFIRE_PASSWORD as a Codemagic Secret}"
+: "${MEDIAFIRE_APP_ID:?Add MEDIAFIRE_APP_ID as a Codemagic Secret}"
+: "${MEDIAFIRE_API_KEY:?Add MEDIAFIRE_API_KEY as a Codemagic Secret}"
 
 API="https://www.mediafire.com/api/1.4"
-FOLDER_KEY="\${MEDIAFIRE_FOLDER_KEY:-myfiles}"
+FOLDER_KEY="${MEDIAFIRE_FOLDER_KEY:-myfiles}"
 FILENAME="$(basename "$IPA")"
 FILESIZE="$(wc -c < "$IPA" | tr -d ' ')"
 FILEHASH="$(shasum -a 256 "$IPA" | awk '{print $1}')"
@@ -28,7 +28,7 @@ api_json() {
 }
 
 echo "Requesting MediaFire session token..."
-SIGNATURE="$(printf '%s' "\${MEDIAFIRE_EMAIL}\${MEDIAFIRE_PASSWORD}\${MEDIAFIRE_APP_ID}\${MEDIAFIRE_API_KEY}" | shasum -a 1 | awk '{print $1}')"
+SIGNATURE="$(printf '%s' "${MEDIAFIRE_EMAIL}${MEDIAFIRE_PASSWORD}${MEDIAFIRE_APP_ID}${MEDIAFIRE_API_KEY}" | shasum -a 1 | awk '{print $1}')"
 AUTH_JSON="$(curl --fail --silent --show-error --get "$API/user/get_session_token.php" \
   --data-urlencode "application_id=$MEDIAFIRE_APP_ID" \
   --data-urlencode "signature=$SIGNATURE" \
