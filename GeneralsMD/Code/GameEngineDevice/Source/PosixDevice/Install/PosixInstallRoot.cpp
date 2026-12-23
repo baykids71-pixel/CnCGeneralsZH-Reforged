@@ -320,7 +320,7 @@ bool PosixChooseInstallRoot( const PosixInstallRequest &request, PosixInstallCho
 	if (request.chooser == NULL)
 	{
 #if defined(ZH_PLATFORM_IOS)
-		choice.problem = "Zero Hour game data was not found. Open Files > On My iPad > Zero Hour Reforged > Documents. "
+		choice.problem = "Zero Hour game data was not found. Open Files > On My iPad > Zero Hour Reforged. "
 			"Create a folder named 'Zero Hour Reforged' there, put INIZH.big and the other Zero Hour files inside it, "
 			"then put the original Generals files (including Textures.big) in its ZH_Generals subfolder. Close and "
 			"reopen the game after copying the files.";
