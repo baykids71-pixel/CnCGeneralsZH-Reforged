@@ -43,13 +43,9 @@ workflows:
           set -euo pipefail
           bash ./scripts/build-ios.sh
 
-      - name: Publish tagged build to GitHub Releases
+      - name: Publish build to GitHub Releases
         script: |
           set -euo pipefail
-          if [ -z "${CM_TAG:-}" ]; then
-            echo "Branch build: keeping IPA as a Codemagic artifact; no GitHub Release."
-            exit 0
-          fi
           if [ -z "${GITHUB_TOKEN:-}" ]; then
             echo "GITHUB_TOKEN is missing. Add it as a Secret in Codemagic app Environment variables."
             exit 1
@@ -58,15 +54,38 @@ workflows:
           [ -s "$IPA" ] || { echo "IPA not found: $IPA"; exit 1; }
           export GH_TOKEN="$GITHUB_TOKEN"
           REPO="baykids71-pixel/CnCGeneralsZH-Reforged"
-          if gh release view "$CM_TAG" --repo "$REPO" >/dev/null 2>&1; then
-            echo "Release already exists; uploading/replacing the IPA asset."
-            gh release upload "$CM_TAG" "$IPA" --repo "$REPO" --clobber
+
+          if [ -n "${CM_TAG:-}" ]; then
+            RELEASE_TAG="$CM_TAG"
+            RELEASE_TITLE="Zero Hour Reforged iOS ${CM_TAG}"
+            PRERELEASE_FLAG=""
           else
-            gh release create "$CM_TAG" \
-              --repo "$REPO" \
-              --title "Zero Hour Reforged iOS ${CM_TAG}" \
-              --generate-notes \
-              "$IPA"
+            # Every branch build updates one rolling development release.
+            RELEASE_TAG="ios-dev"
+            RELEASE_TITLE="Zero Hour Reforged iOS Development"
+            PRERELEASE_FLAG="--prerelease"
+            echo "Branch build: publishing/updating the rolling ios-dev GitHub Release."
+          fi
+
+          if gh release view "$RELEASE_TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release exists; uploading/replacing the IPA asset."
+            gh release upload "$RELEASE_TAG" "$IPA" --repo "$REPO" --clobber
+          else
+            echo "Creating GitHub Release $RELEASE_TAG."
+            if [ -n "$PRERELEASE_FLAG" ]; then
+              gh release create "$RELEASE_TAG" \
+                --repo "$REPO" \
+                --title "$RELEASE_TITLE" \
+                --generate-notes \
+                "$PRERELEASE_FLAG" \
+                "$IPA"
+            else
+              gh release create "$RELEASE_TAG" \
+                --repo "$REPO" \
+                --title "$RELEASE_TITLE" \
+                --generate-notes \
+                "$IPA"
+            fi
           fi
 
     artifacts:
