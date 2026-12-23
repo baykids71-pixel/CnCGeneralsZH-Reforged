@@ -320,15 +320,41 @@ static BOOL ZHValidZeroHourFolder(NSURL *url)
 
 @end
 
+static UIWindow *gLauncherWindow = nil;
+
+static UIWindowScene *ZHForegroundWindowScene(void)
+{
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if (![scene isKindOfClass:[UIWindowScene class]])
+            continue;
+        if (scene.activationState == UISceneActivationStateForegroundActive)
+            return (UIWindowScene *)scene;
+    }
+    return nil;
+}
+
 static UIViewController *ZHTopViewController(void)
 {
+    UIWindowScene *scene = ZHForegroundWindowScene();
+    if (!scene)
+        return nil;
+
     UIWindow *keyWindow = nil;
-    for (UIWindow *window in UIApplication.sharedApplication.windows) {
+    for (UIWindow *window in scene.windows) {
         if (window.isKeyWindow) {
             keyWindow = window;
             break;
         }
     }
+    if (!keyWindow) {
+        for (UIWindow *window in scene.windows) {
+            if (!window.hidden && window.rootViewController) {
+                keyWindow = window;
+                break;
+            }
+        }
+    }
+
     UIViewController *controller = keyWindow.rootViewController;
     while (controller.presentedViewController)
         controller = controller.presentedViewController;
@@ -349,17 +375,35 @@ extern "C" int ZH_iOSRunLauncher(char *zeroHourPath, size_t zeroHourPathSize,
 
         UIViewController *presenter = ZHTopViewController();
         if (!presenter) {
+            // SDL may not have created its UIWindow yet when PosixMain asks for the
+            // folder picker. Create a temporary window in the active iPadOS scene.
+            UIWindowScene *scene = ZHForegroundWindowScene();
+            if (scene) {
+                gLauncherWindow = [[UIWindow alloc] initWithWindowScene:scene];
+                UIViewController *root = [[UIViewController alloc] init];
+                root.view.backgroundColor = UIColor.blackColor;
+                gLauncherWindow.rootViewController = root;
+                [gLauncherWindow makeKeyAndVisible];
+                presenter = root;
+            }
+        }
+        if (!presenter) {
             finished = YES;
             dispatch_semaphore_signal(semaphore);
             return;
         }
         launcher = [[ZHLauncherController alloc] init];
         launcher.modalPresentationStyle = UIModalPresentationFullScreen;
+        __weak ZHLauncherController *weakLauncher = launcher;
         launcher.completion = ^(BOOL play, NSString *zeroHour, NSString *generals) {
             accepted = play;
             selectedZeroHour = [zeroHour copy];
             selectedGenerals = [generals copy];
-            [launcher dismissViewControllerAnimated:NO completion:^{
+            [weakLauncher dismissViewControllerAnimated:NO completion:^{
+                if (gLauncherWindow) {
+                    gLauncherWindow.hidden = YES;
+                    gLauncherWindow = nil;
+                }
                 finished = YES;
                 dispatch_semaphore_signal(semaphore);
             }];
