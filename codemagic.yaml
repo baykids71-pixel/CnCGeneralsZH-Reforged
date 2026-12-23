@@ -32,14 +32,10 @@ workflows:
           if ! command -v cmake >/dev/null 2>&1; then
             brew install cmake
           fi
-          if ! command -v jq >/dev/null 2>&1; then
-            brew install jq
-          fi
           cmake --version
           if [ ! -x /Applications/MEGAcmd.app/Contents/MacOS/mega-put ]; then
             brew install --cask megacmd-app
           fi
-          jq --version
           xcodebuild -version
 
       - name: Build unsigned iOS IPA
