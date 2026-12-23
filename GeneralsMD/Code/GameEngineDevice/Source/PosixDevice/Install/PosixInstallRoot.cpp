@@ -230,7 +230,6 @@ std::vector<std::string> PosixKnownInstallPlaces( const std::string &home )
 #if defined(ZH_PLATFORM_IOS)
 	// iOS has no desktop folder chooser. The Files app exposes this app's Documents directory.
 	// Try the named folder first, then the Documents root for users who copy the game files directly.
-	places.push_back( join( join( join( home, "Documents" ), "My Apps" ), "Zero Hour Reforged" ) );
 	places.push_back( join( join( home, "Documents" ), "Zero Hour Reforged" ) );
 	places.push_back( join( join( home, "Documents" ), "Zero Hour" ) );
 	places.push_back( join( home, "Documents" ) );
@@ -321,7 +320,7 @@ bool PosixChooseInstallRoot( const PosixInstallRequest &request, PosixInstallCho
 	if (request.chooser == NULL)
 	{
 #if defined(ZH_PLATFORM_IOS)
-		choice.problem = "Zero Hour game data was not found. Open Files > On My iPad > Zero Hour Reforged > My Apps. "
+		choice.problem = "Zero Hour game data was not found. Open Files > On My iPad > Zero Hour Reforged. "
 			"Create two sibling folders there: Generals and Zero Hour Reforged. Put the original Generals files (including "
 			"Textures.big) in Generals, and the Zero Hour Reforged files (including INIZH.big) in Zero Hour Reforged. "
 			"Close and reopen the game after copying the files.";
