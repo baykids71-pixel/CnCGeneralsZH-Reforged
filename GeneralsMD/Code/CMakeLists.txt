@@ -47,6 +47,13 @@ else()
   endif()
 endif()
 
+# miniaudio's iOS backend includes AVFoundation / Objective-C declarations from its
+# implementation file. Compile that translation unit as Objective-C on iOS; compiling it
+# as plain C makes Apple's SDK headers fail at @class / @protocol.
+if(ZH_PLATFORM_IOS)
+  enable_language(OBJC)
+endif()
+
 # Optional fixed scheduling target for experiments on Apple silicon. Keep the
 # compiler's default when unset so release builds do not depend on the build Mac.
 if(ZH_PLATFORM_MACOS)
@@ -989,6 +996,9 @@ if(ZH_PLATFORM_POSIX)
   # It opens the platform's audio libraries at run time by default, so the static library needs
   # nothing at link beyond threads, libm and libdl, which are its consumers' to carry.
   find_package(Threads REQUIRED)
+  if(ZH_PLATFORM_IOS)
+    set_source_files_properties(${LIBSRC}/miniaudio/miniaudio.c PROPERTIES LANGUAGE OBJC)
+  endif()
   add_library(miniaudio STATIC ${LIBSRC}/miniaudio/miniaudio.c)
   target_include_directories(miniaudio PUBLIC ${LIBSRC}/miniaudio)
   # libm on every POSIX system: separate from libc on Linux and the BSDs, part of libSystem on macOS,
