@@ -71,9 +71,23 @@ if [ -n "$target_arch" ]; then
   cross=(--arch="$target_arch" --enable-cross-compile)
 fi
 if [ -n "$target_os" ]; then
-  tools=$(dirname "$cc")
-  cross+=(--target-os="$target_os" --host-cc="$cc" ${extra_cflags:+--host-cflags="$extra_cflags"}
-    --ar="$tools/llvm-ar" --nm="$tools/llvm-nm" --ranlib="$tools/llvm-ranlib" --strip="$tools/llvm-strip")
+  cross+=(--target-os="$target_os" --host-cc="$cc" ${extra_cflags:+--host-cflags="$extra_cflags"})
+  if [ "$target_os" = darwin ] && command -v xcrun >/dev/null 2>&1; then
+    # Apple ships ar/nm/ranlib/strip through the active Xcode toolchain. The
+    # compiler's directory is not guaranteed to contain llvm-ar (Xcode 27.2
+    # uses a toolchain layout where that path does not exist).
+    ffmpeg_ar=$(xcrun --find ar)
+    ffmpeg_nm=$(xcrun --find nm)
+    ffmpeg_ranlib=$(xcrun --find ranlib)
+    ffmpeg_strip=$(xcrun --find strip)
+  else
+    tools=$(dirname "$cc")
+    ffmpeg_ar="$tools/llvm-ar"
+    ffmpeg_nm="$tools/llvm-nm"
+    ffmpeg_ranlib="$tools/llvm-ranlib"
+    ffmpeg_strip="$tools/llvm-strip"
+  fi
+  cross+=(--ar="$ffmpeg_ar" --nm="$ffmpeg_nm" --ranlib="$ffmpeg_ranlib" --strip="$ffmpeg_strip")
 fi
 version=8.1.2
 
