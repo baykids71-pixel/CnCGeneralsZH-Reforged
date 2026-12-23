@@ -940,10 +940,13 @@ set(GS_SECURESECONNECT  OFF CACHE BOOL "" FORCE)
 set(GS_BUILD_TESTS      OFF CACHE BOOL "" FORCE)
 set(GS_INCLUDE_VOICE    OFF CACHE BOOL "" FORCE)
 add_subdirectory(${LIBSRC}/GameSpy ${CMAKE_CURRENT_BINARY_DIR}/gamespy)
-# The GameSpy SDK hard-codes its archive output to build-ios/Release on Xcode,
-# while the iOS app and the other static libraries use Release-iphoneos.
-# Keep the aggregate archive beside the iOS link inputs so the app linker can find it.
+# GamespySDK collects its component OBJECT libraries in a source-less STATIC
+# aggregate. Xcode does not emit libgamespy.a for a target with no own source file,
+# although CMake still adds that archive to the consumer's link line. Add a harmless
+# anchor translation unit so Xcode actually creates the aggregate archive.
+# Keep it beside the other iOS link inputs.
 if(ZH_PLATFORM_IOS AND TARGET gamespy)
+  target_sources(gamespy PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Main/GameSpyArchiveAnchor.c")
   set_target_properties(gamespy PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>-iphoneos")
 endif()
