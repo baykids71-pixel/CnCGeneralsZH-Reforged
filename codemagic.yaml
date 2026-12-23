@@ -1,0 +1,66 @@
+workflows:
+  ios-dev-ipa:
+    name: Zero Hour Reforged - iOS unsigned IPA
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    environment:
+      xcode: latest
+      vars:
+        GITHUB_TOKEN: $GITHUB_TOKEN
+        ZH_IOS_BUNDLE_ID: io.github.baykids71pixel.zerohourreforged
+        ZH_BUILD_JOBS: "4"
+
+    triggering:
+      events:
+        - push
+        - tag
+      branch_patterns:
+        - pattern: ios/port-bootstrap
+          include: true
+          source: true
+      tag_patterns:
+        - pattern: ios-v*
+          include: true
+      cancel_previous_builds: true
+
+    scripts:
+      - name: Install build tools
+        script: |
+          set -euo pipefail
+          brew install cmake
+          if ! command -v gh >/dev/null 2>&1; then
+            brew install gh
+          fi
+          cmake --version
+          xcodebuild -version
+
+      - name: Build unsigned iOS IPA
+        script: |
+          set -euo pipefail
+          ./scripts/build-ios.sh
+
+      - name: Publish tagged build to GitHub Releases
+        script: |
+          set -euo pipefail
+          if [ -z "${CM_TAG:-}" ]; then
+            echo "Branch build: keeping IPA as a Codemagic artifact; no GitHub Release."
+            exit 0
+          fi
+          if [ -z "${GITHUB_TOKEN:-}" ]; then
+            echo "GITHUB_TOKEN is missing. Add it as a Secret in Codemagic app Environment variables."
+            exit 1
+          fi
+          IPA="$CM_BUILD_DIR/build-ios/ZeroHourReforged-iOS-unsigned.ipa"
+          [ -s "$IPA" ] || { echo "IPA not found: $IPA"; exit 1; }
+          export GH_TOKEN="$GITHUB_TOKEN"
+          gh release create "$CM_TAG" \
+            --repo baykids71-pixel/CnCGeneralsZH-Reforged \
+            --title "Zero Hour Reforged iOS ${CM_TAG}" \
+            --generate-notes \
+            "$IPA"
+
+    artifacts:
+      - build-ios/ZeroHourReforged-iOS-unsigned.ipa
+      - build-ios/**/generals.app/**
+      - /tmp/xcodebuild_logs/*.log
