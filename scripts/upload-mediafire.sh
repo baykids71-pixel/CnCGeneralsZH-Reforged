@@ -78,9 +78,7 @@ OUT_DIR="$(dirname "$IPA")"
 {
   echo "File: $FILENAME"
   echo "MediaFire share/download page: $SHARE_URL"
-  fi
 } > "$OUT_DIR/MediaFire-link.txt"
 
 echo "MediaFire upload complete."
 echo "Share/download page: $SHARE_URL"
-fi
