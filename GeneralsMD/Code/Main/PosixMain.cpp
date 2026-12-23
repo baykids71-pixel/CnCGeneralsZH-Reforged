@@ -115,69 +115,6 @@ static SdlGameEngine::WindowRequest s_windowRequest = { FALSE, FALSE, FALSE, FAL
 #if defined(ZH_PLATFORM_IOS)
 extern "C" int ZH_iOSRunLauncher( char *zeroHourPath, size_t zeroHourPathSize,
 	char *generalsPath, size_t generalsPathSize );
-
-/** Create the app's visible game-data folders in Files on first launch. */
-static bool ensureIosFolder( const char *path )
-{
-	if (mkdir( path, 0755 ) != 0 && errno != EEXIST)
-	{
-		fprintf( stderr, "generals: cannot create iOS game-data folder '%s': %s\n", path, strerror( errno ) );
-		return false;
-	}
-	struct stat status;
-	if (stat( path, &status ) != 0 || !S_ISDIR( status.st_mode ))
-	{
-		fprintf( stderr, "generals: iOS game-data path is not a folder: '%s'\n", path );
-		return false;
-	}
-	return true;
-}
-
-static void ensureIosDocumentsDirectory()
-{
-	const char *home = getenv( "HOME" );
-	if (home == NULL || home[0] == '\0')
-		return;
-
-	char documents[ PATH_MAX ], myApps[ PATH_MAX ], oldGenerals[ PATH_MAX ], oldZeroHour[ PATH_MAX ];
-	char generals[ PATH_MAX ], zeroHour[ PATH_MAX ], readme[ PATH_MAX ];
-	if (snprintf( documents, sizeof( documents ), "%s/Documents", home ) >= (int)sizeof( documents )
-		|| !ensureIosFolder( documents ))
-		return;
-
-	// Migrate the two folders from the previous My Apps layout without overwriting user data.
-	if (snprintf( myApps, sizeof( myApps ), "%s/My Apps", documents ) >= (int)sizeof( myApps )
-		|| snprintf( oldGenerals, sizeof( oldGenerals ), "%s/Generals", myApps ) >= (int)sizeof( oldGenerals )
-		|| snprintf( oldZeroHour, sizeof( oldZeroHour ), "%s/Zero Hour Reforged", myApps ) >= (int)sizeof( oldZeroHour )
-		|| snprintf( generals, sizeof( generals ), "%s/Generals", documents ) >= (int)sizeof( generals )
-		|| snprintf( zeroHour, sizeof( zeroHour ), "%s/Zero Hour Reforged", documents ) >= (int)sizeof( zeroHour ))
-		return;
-	if (access( oldGenerals, F_OK ) == 0 && access( generals, F_OK ) != 0)
-		rename( oldGenerals, generals );
-	if (access( oldZeroHour, F_OK ) == 0 && access( zeroHour, F_OK ) != 0)
-		rename( oldZeroHour, zeroHour );
-	rmdir( myApps ); // succeeds only when the old folder is now empty
-
-	if (!ensureIosFolder( generals ) || !ensureIosFolder( zeroHour ))
-		return;
-
-	if (snprintf( readme, sizeof( readme ), "%s/README-Game-Data.txt", documents ) >= (int)sizeof( readme ))
-		return;
-	if (access( readme, F_OK ) != 0)
-	{
-		FILE *file = fopen( readme, "w" );
-		if (file != NULL)
-		{
-			fputs( "ZERO HOUR REFORGED - GAME DATA\n\n"
-				"Folders have been created automatically. In Files, open On My iPad > Zero Hour Reforged.\n"
-				"Copy the original Generals game files (including Textures.big) into Generals.\n"
-				"Copy the Zero Hour game files (including INIZH.big) into Zero Hour Reforged.\n"
-				"Keep Generals and Zero Hour Reforged as sibling folders.\n"
-				"Then close and reopen the game.\n", file );
-			fclose( file );
-		}
-	}
-}
 #endif
 
 // The player's choice of folder, through SDL's native dialog (NSOpenPanel on macOS).  The dialog answers
@@ -529,9 +466,6 @@ static Bool takeOneCopyLock( void )
 //=============================================================================
 int main( int argc, char *argv[] )
 {
-#if defined(ZH_PLATFORM_IOS)
-	ensureIosDocumentsDirectory();
-#endif
 	GameSpeed_markMainStarted();
 #if defined(_DEBUG) || defined(_INTERNAL)
 	{
