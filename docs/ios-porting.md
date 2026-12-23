@@ -48,9 +48,12 @@ The upstream CMake platform detection currently names Windows, macOS, Linux and 
 - [x] Dedicated branch created: `ios/port-bootstrap`
 - [x] Repository write access confirmed
 - [x] Initial source audit completed
-- [ ] iOS CMake platform
-- [ ] iOS FFmpeg cross-build
-- [ ] SDL3 / UIKit application lifecycle
+- [x] Initial iOS CMake platform detection and arm64 app-bundle target
+- [x] iOS FFmpeg cross-build flags (not yet validated on a Mac runner)
+- [x] Unsigned IPA packaging script and iOS Info.plist
+- [x] Codemagic workflow for branch builds and tag-triggered GitHub Releases
+- [ ] First successful Codemagic iOS compile
+- [ ] SDL3 / UIKit application lifecycle validation
 - [ ] Files-app game-data import
 - [ ] Touch UI audit
-- [ ] IPA packaging and physical-device validation
+- [ ] IPA installation/signing and physical-device validation
