@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Build an unsigned arm64 iOS app and package it as an IPA.
+# Requires a macOS host with Xcode, CMake and the Xcode command line tools.
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+CODE="$ROOT/GeneralsMD/Code"
+BUILD="${ZH_IOS_BUILD_DIR:-$ROOT/build-ios}"
+CONFIG="${ZH_IOS_CONFIGURATION:-Release}"
+JOBS="${ZH_BUILD_JOBS:-4}"
+BUNDLE_ID="${ZH_IOS_BUNDLE_ID:-io.github.baykids71pixel.zerohourreforged}"
+
+fail() { echo "[ios] ERROR: $1" >&2; exit 1; }
+command -v xcodebuild >/dev/null 2>&1 || fail "Xcode is required."
+command -v xcrun >/dev/null 2>&1 || fail "Xcode command line tools are required."
+command -v cmake >/dev/null 2>&1 || fail "CMake is required (brew install cmake)."
+command -v zip >/dev/null 2>&1 || fail "zip is required."
+
+SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+[ -d "$SDK" ] || fail "iPhoneOS SDK not found."
+echo "[ios] SDK: $SDK"
+echo "[ios] deployment target: iOS 16.0"
+echo "[ios] architecture: arm64"
+echo "[ios] bundle id: $BUNDLE_ID"
+
+# Fetch the exact third-party sources pinned by the repository. The game itself is never downloaded.
+"$CODE/Tools/vendor.sh" --no-art
+
+cmake -S "$CODE" -B "$BUILD" -G Xcode \
+  -DCMAKE_SYSTEM_NAME=iOS \
+  -DCMAKE_OSX_SYSROOT="$SDK" \
+  -DCMAKE_OSX_ARCHITECTURES=arm64 \
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 \
+  -DZH_IOS_BUNDLE_ID="$BUNDLE_ID" \
+  -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO \
+  -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED=NO
+
+cmake --build "$BUILD" --config "$CONFIG" --target generals zh_overlay_dev --parallel "$JOBS"
+
+APP="$BUILD/$CONFIG/generals.app"
+if [ ! -d "$APP" ]; then
+  APP="$(find "$BUILD" -type d -name generals.app -print -quit)"
+fi
+[ -n "$APP" ] && [ -d "$APP" ] || fail "Xcode did not produce generals.app."
+[ -f "$APP/Info.plist" ] || fail "The app bundle has no Info.plist."
+
+# Include only the small development overlay. EA game archives and Reforged art are not included.
+mkdir -p "$APP/Overlay"
+[ -d "$BUILD/overlay-dev" ] || fail "The development overlay was not staged."
+rsync -a --delete "$BUILD/overlay-dev/" "$APP/Overlay/"
+
+EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+BINARY="$APP/$EXECUTABLE"
+[ -f "$BINARY" ] || fail "The app executable '$EXECUTABLE' is missing."
+lipo -verify_arch arm64 "$BINARY" || fail "The app executable is not arm64."
+plutil -lint "$APP/Info.plist"
+
+IPA_DIR="$BUILD/ipa-work"
+rm -rf "$IPA_DIR"
+mkdir -p "$IPA_DIR/Payload"
+ditto "$APP" "$IPA_DIR/Payload/generals.app"
+IPA="$BUILD/ZeroHourReforged-iOS-unsigned.ipa"
+rm -f "$IPA"
+(
+  cd "$IPA_DIR"
+  /usr/bin/zip -qry "$IPA" Payload
+)
+[ -s "$IPA" ] || fail "IPA packaging failed."
+echo "[ios] App: $APP"
+echo "[ios] IPA: $IPA"
+echo "[ios] This is an unsigned development build; it is not directly installable until signed."
