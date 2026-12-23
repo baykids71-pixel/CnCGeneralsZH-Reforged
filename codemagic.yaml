@@ -43,6 +43,19 @@ workflows:
           set -euo pipefail
           bash ./scripts/build-ios.sh
 
+      - name: Package IPA inside downloadable ZIP
+        script: |
+          set -euo pipefail
+          BUILD_DIR="$CM_BUILD_DIR/build-ios"
+          IPA_NAME="ZeroHourReforged-iOS-unsigned.ipa"
+          ZIP="$BUILD_DIR/ZeroHourReforged-iOS-unsigned.zip"
+          [ -s "$BUILD_DIR/$IPA_NAME" ] || { echo "IPA not found: $BUILD_DIR/$IPA_NAME"; exit 1; }
+          rm -f "$ZIP"
+          (cd "$BUILD_DIR" && /usr/bin/zip -0q "$ZIP" "$IPA_NAME")
+          unzip -tq "$ZIP"
+          cmp -s "$BUILD_DIR/$IPA_NAME" <(unzip -p "$ZIP" "$IPA_NAME") || { echo "ZIP IPA differs from original"; exit 1; }
+          echo "Verified ZIP artifact: $ZIP"
+
       - name: Upload IPA to MEGA
         script: |
           set -euo pipefail
@@ -55,6 +68,7 @@ workflows:
           bash ./scripts/upload-mega.sh "$IPA"
 
     artifacts:
+      - build-ios/ZeroHourReforged-iOS-unsigned.zip
       - build-ios/ZeroHourReforged-iOS-unsigned.ipa
       - build-ios/MEGA-link.txt
       - build-ios/**/generals.app/**
