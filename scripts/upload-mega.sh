@@ -30,7 +30,7 @@ mega-login "$MEGA_EMAIL" "$MEGA_PASSWORD"
 echo "Preparing MEGA folder: $REMOTE_DIR"
 mega-mkdir -p "$REMOTE_DIR"
 echo "Uploading $FILENAME to MEGA..."
-mega-put "$IPA" "$REMOTE_DIR"
+mega-put "$IPA" "$REMOTE_DIR/"
 echo "Creating a public download link..."
 set +o pipefail
 EXPORT_OUTPUT="$(yes | mega-export -a "$REMOTE_FILE")"
