@@ -7,7 +7,11 @@ cmake_minimum_required(VERSION 3.20)
 # silicon Mac and Intel Macs from 2017 on run it, and nothing in the tree needs a newer one.  An explicit -DCMAKE_OSX_DEPLOYMENT_TARGET wins;
 # an empty one (as every earlier build cache holds) takes the default.
 if(CMAKE_HOST_APPLE AND "${CMAKE_OSX_DEPLOYMENT_TARGET}" STREQUAL "")
-  set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "The oldest macOS the build runs on (P2)" FORCE)
+  if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "16.0" CACHE STRING "The oldest iOS the app runs on" FORCE)
+  else()
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "The oldest macOS the build runs on (P2)" FORCE)
+  endif()
 endif()
 
 project(GeneralsMD CXX C)
@@ -28,7 +32,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
   set(ZH_PLATFORM_WINDOWS TRUE)
 else()
   set(ZH_PLATFORM_POSIX TRUE)
-  if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+  if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    set(ZH_PLATFORM_IOS TRUE)
+    add_compile_definitions(ZH_PLATFORM_IOS=1)
+  elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     set(ZH_PLATFORM_MACOS TRUE)
   elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(ZH_PLATFORM_LINUX TRUE)
@@ -1912,7 +1919,9 @@ if(ZH_PLATFORM_POSIX)
   set(FFMPEG_POSIX_LIBS ${FFMPEG_POSIX}/lib/libavformat.a ${FFMPEG_POSIX}/lib/libavcodec.a
     ${FFMPEG_POSIX}/lib/libswscale.a ${FFMPEG_POSIX}/lib/libswresample.a ${FFMPEG_POSIX}/lib/libavutil.a)
   set(FFMPEG_POSIX_CFLAGS "")
-  if(APPLE AND CMAKE_OSX_DEPLOYMENT_TARGET)
+  if(ZH_PLATFORM_IOS AND CMAKE_OSX_DEPLOYMENT_TARGET AND CMAKE_OSX_SYSROOT)
+    set(FFMPEG_POSIX_CFLAGS "-target arm64-apple-ios${CMAKE_OSX_DEPLOYMENT_TARGET} -isysroot ${CMAKE_OSX_SYSROOT}")
+  elseif(ZH_PLATFORM_MACOS AND CMAKE_OSX_DEPLOYMENT_TARGET)
     set(FFMPEG_POSIX_CFLAGS "-mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}")
   endif()
   # The SDK CMake gives our own targets.  Only /usr/bin/cc, the xcrun shim, finds one by itself; CMake may
@@ -1940,7 +1949,10 @@ if(ZH_PLATFORM_POSIX)
     endif()
   endif()
   set(FFMPEG_POSIX_OS "")
-  if(ZH_PLATFORM_ANDROID)
+  if(ZH_PLATFORM_IOS)
+    set(FFMPEG_POSIX_ARCH aarch64)
+    set(FFMPEG_POSIX_OS darwin)
+  elseif(ZH_PLATFORM_ANDROID)
     find_program(ZH_FFMPEG_MAKE make HINTS ${CMAKE_ANDROID_NDK}/prebuilt/${ANDROID_HOST_TAG}/bin NO_DEFAULT_PATH)
     if(NOT ZH_FFMPEG_MAKE)
       message(FATAL_ERROR "No make in the NDK's prebuilt/${ANDROID_HOST_TAG}/bin for FFmpeg's build.")
@@ -2356,6 +2368,19 @@ if(ZH_PLATFORM_POSIX)
   endif()
   target_include_directories(generals PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Main ${GENERATED})
   set_target_properties(generals PROPERTIES CXX_STANDARD 17)
+  if(ZH_PLATFORM_IOS)
+    # iOS is a real UIKit application bundle, not a desktop executable and not Android's libmain.so.
+    set(ZH_IOS_BUNDLE_ID "io.github.baykids71pixel.zerohourreforged" CACHE STRING "CFBundleIdentifier of the iOS app")
+    set_target_properties(generals PROPERTIES
+      MACOSX_BUNDLE TRUE
+      MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Main/iOS-Info.plist"
+      MACOSX_BUNDLE_GUI_IDENTIFIER "${ZH_IOS_BUNDLE_ID}"
+      MACOSX_BUNDLE_BUNDLE_NAME "Zero Hour Reforged"
+      XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
+      XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED "NO"
+      XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED "NO"
+      XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "")
+  endif()
   target_link_libraries(generals PRIVATE sdldevice installroot)
   # C2's SDL side of Monitors.h and MessageBoxWrapper, on SDL's offscreen video driver.
   # test_gameengine_stubs.cpp: the names the executable supplies, which GCC's larger pull from sdldevice
@@ -2469,7 +2494,7 @@ if(ZH_PLATFORM_POSIX)
   # the user data folder's ReforgedArt when something has put it there, the licences checked against generals'
   # link line, the HUD directive, an ad-hoc signature, verified).  Outside ALL: build it with `ninja macos_app`.
   # The bundle id belongs to whoever ships; the default is the project's home (the README's).
-  if(APPLE)
+  if(ZH_PLATFORM_MACOS)
     set(ZH_APP_BUNDLE_ID "io.github.olcayseygan.zero-hour-reforged" CACHE STRING "CFBundleIdentifier of the macOS app")
     set(ZH_APP_ARGS --generals $<TARGET_FILE:generals> --overlay ${CMAKE_BINARY_DIR}/overlay
         --build ${CMAKE_BINARY_DIR} --out "${CMAKE_BINARY_DIR}/Zero Hour Reforged.app" --bundle-id ${ZH_APP_BUNDLE_ID}
