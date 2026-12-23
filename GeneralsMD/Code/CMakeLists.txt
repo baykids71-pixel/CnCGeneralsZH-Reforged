@@ -2416,7 +2416,9 @@ if(ZH_PLATFORM_POSIX)
       XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${ZH_IOS_BUNDLE_ID}"
       XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED "NO"
       XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED "NO"
-      XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "")
+      XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY ""
+      OBJCXX_STANDARD 17
+      OBJCXX_STANDARD_REQUIRED YES)
   endif()
   target_link_libraries(generals PRIVATE sdldevice installroot)
   # C2's SDL side of Monitors.h and MessageBoxWrapper, on SDL's offscreen video driver.
