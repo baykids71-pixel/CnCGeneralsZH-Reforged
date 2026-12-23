@@ -124,7 +124,7 @@ static void ensureIosDocumentsDirectory()
 		return;
 	if (mkdir( documents, 0755 ) != 0 && errno != EEXIST)
 	{
-		fprintf( stderr, "generals: cannot create iOS Documents folder '%s': %s\\n", documents, strerror( errno ) );
+		fprintf( stderr, "generals: cannot create iOS Documents folder '%s': %s\n", documents, strerror( errno ) );
 		return;
 	}
 	char readme[ PATH_MAX ];
@@ -135,11 +135,11 @@ static void ensureIosDocumentsDirectory()
 		FILE *file = fopen( readme, "w" );
 		if (file != NULL)
 		{
-			fputs( "ZERO HOUR REFORGED - GAME DATA\\n\\n"
-				"Create a folder named 'Zero Hour Reforged' here.\\n"
-				"Put the Zero Hour files in that folder, including INIZH.big.\\n"
-				"Put the original Generals files (including Textures.big) in its ZH_Generals subfolder.\\n"
-				"Then close and reopen Zero Hour Reforged.\\n", file );
+			fputs( "ZERO HOUR REFORGED - GAME DATA\n\n"
+				"Create a folder named 'Zero Hour Reforged' here.\n"
+				"Put the Zero Hour files in that folder, including INIZH.big.\n"
+				"Put the original Generals files (including Textures.big) in its ZH_Generals subfolder.\n"
+				"Then close and reopen Zero Hour Reforged.\n", file );
 			fclose( file );
 		}
 	}
