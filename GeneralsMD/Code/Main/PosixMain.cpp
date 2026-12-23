@@ -136,17 +136,14 @@ static void ensureIosDocumentsDirectory()
 	if (home == NULL || home[0] == '\0')
 		return;
 
-	char documents[ PATH_MAX ], myApps[ PATH_MAX ], generals[ PATH_MAX ], zeroHour[ PATH_MAX ], readme[ PATH_MAX ];
+	char documents[ PATH_MAX ], generals[ PATH_MAX ], zeroHour[ PATH_MAX ], readme[ PATH_MAX ];
 	if (snprintf( documents, sizeof( documents ), "%s/Documents", home ) >= (int)sizeof( documents )
 		|| !ensureIosFolder( documents ))
 		return;
-	if (snprintf( myApps, sizeof( myApps ), "%s/My Apps", documents ) >= (int)sizeof( myApps )
-		|| !ensureIosFolder( myApps ))
-		return;
-	if (snprintf( generals, sizeof( generals ), "%s/Generals", myApps ) >= (int)sizeof( generals )
+	if (snprintf( generals, sizeof( generals ), "%s/Generals", documents ) >= (int)sizeof( generals )
 		|| !ensureIosFolder( generals ))
 		return;
-	if (snprintf( zeroHour, sizeof( zeroHour ), "%s/Zero Hour Reforged", myApps ) >= (int)sizeof( zeroHour )
+	if (snprintf( zeroHour, sizeof( zeroHour ), "%s/Zero Hour Reforged", documents ) >= (int)sizeof( zeroHour )
 		|| !ensureIosFolder( zeroHour ))
 		return;
 
@@ -158,7 +155,7 @@ static void ensureIosDocumentsDirectory()
 		if (file != NULL)
 		{
 			fputs( "ZERO HOUR REFORGED - GAME DATA\n\n"
-				"Folders have been created automatically. In Files, open On My iPad > Zero Hour Reforged > My Apps.\n"
+				"Folders have been created automatically. In Files, open On My iPad > Zero Hour Reforged.\n"
 				"Copy the original Generals game files (including Textures.big) into Generals.\n"
 				"Copy the Zero Hour game files (including INIZH.big) into Zero Hour Reforged.\n"
 				"Keep Generals and Zero Hour Reforged as sibling folders.\n"
