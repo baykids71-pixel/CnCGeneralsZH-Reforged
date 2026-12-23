@@ -98,6 +98,8 @@ PAYLOAD_APP="$IPA_DIR/Payload/generals.app"
 PAYLOAD_PLIST="$PAYLOAD_APP/Info.plist"
 [ -d "$PAYLOAD_APP" ] || fail "The IPA payload is missing Payload/generals.app."
 [ -f "$PAYLOAD_PLIST" ] || fail "The IPA payload is missing Info.plist."
+plutil -convert xml1 "$PAYLOAD_PLIST" || fail "Could not normalize the packaged Info.plist to XML."
+[ ! -L "$PAYLOAD_PLIST" ] || fail "The packaged Info.plist must be a regular file, not a symlink."
 plutil -lint "$PAYLOAD_PLIST"
 PAYLOAD_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PAYLOAD_PLIST")
 [ "$PAYLOAD_BUNDLE_ID" = "$BUNDLE_ID" ] || fail "The packaged IPA bundle ID is '$PAYLOAD_BUNDLE_ID', expected '$BUNDLE_ID'."
@@ -109,6 +111,14 @@ INI_COUNT=$(find "$PAYLOAD_APP/Resources/Overlay/Data/INI" -type f | wc -l | tr 
 
 # Check the final archive itself and inspect its embedded Info.plist.
 unzip -tq "$IPA" || fail "The IPA archive failed its integrity test."
+PLIST_COUNT=$(unzip -Z -1 "$IPA" | grep -Fxc "Payload/generals.app/Info.plist" || true)
+[ "$PLIST_COUNT" = 1 ] || fail "Expected exactly one root app Info.plist in the IPA, found $PLIST_COUNT."
+ROUNDTRIP="$BUILD/ipa-roundtrip"
+rm -rf "$ROUNDTRIP"
+mkdir -p "$ROUNDTRIP"
+unzip -q "$IPA" -d "$ROUNDTRIP" || fail "Could not extract the IPA for round-trip verification."
+cmp -s "$PAYLOAD_PLIST" "$ROUNDTRIP/Payload/generals.app/Info.plist" || fail "Extracted Info.plist differs from the packaged file."
+echo "[ios] Round-trip extraction preserved the root Info.plist."
 ARCHIVE_PLIST="$BUILD/ipa-Info.plist"
 unzip -p "$IPA" Payload/generals.app/Info.plist > "$ARCHIVE_PLIST"
 plutil -lint "$ARCHIVE_PLIST"
