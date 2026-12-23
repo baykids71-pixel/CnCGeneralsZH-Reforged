@@ -7,7 +7,7 @@ workflows:
     environment:
       xcode: latest
       groups:
-        - mediafire_credentials
+        - mega_credentials
       vars:
         ZH_IOS_BUNDLE_ID: io.github.baykids71pixel.zerohourreforged
         ZH_BUILD_JOBS: "4"
@@ -36,6 +36,9 @@ workflows:
             brew install jq
           fi
           cmake --version
+          if [ ! -x /Applications/MEGAcmd.app/Contents/MacOS/mega-put ]; then
+            brew install --cask megacmd-app
+          fi
           jq --version
           xcodebuild -version
 
@@ -44,19 +47,19 @@ workflows:
           set -euo pipefail
           bash ./scripts/build-ios.sh
 
-      - name: Upload IPA to MediaFire
+      - name: Upload IPA to MEGA
         script: |
           set -euo pipefail
           IPA="$CM_BUILD_DIR/build-ios/ZeroHourReforged-iOS-unsigned.ipa"
           [ -s "$IPA" ] || { echo "IPA not found: $IPA"; exit 1; }
-          if [ -z "${MEDIAFIRE_EMAIL:-}" ] || [ -z "${MEDIAFIRE_PASSWORD:-}" ] || [ -z "${MEDIAFIRE_APP_ID:-}" ] || [ -z "${MEDIAFIRE_API_KEY:-}" ]; then
-            echo "MediaFire credentials are not configured yet; keeping the IPA as a Codemagic artifact."
+          if [ -z "${MEGA_EMAIL:-}" ] || [ -z "${MEGA_PASSWORD:-}" ]; then
+            echo "MEGA credentials are not configured yet; keeping the IPA as a Codemagic artifact."
             exit 0
           fi
-          bash ./scripts/upload-mediafire.sh "$IPA"
+          bash ./scripts/upload-mega.sh "$IPA"
 
     artifacts:
       - build-ios/ZeroHourReforged-iOS-unsigned.ipa
-      - build-ios/MediaFire-link.txt
+      - build-ios/MEGA-link.txt
       - build-ios/**/generals.app/**
       - /tmp/xcodebuild_logs/*.log
