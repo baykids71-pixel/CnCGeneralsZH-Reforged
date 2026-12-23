@@ -17,7 +17,7 @@ workflows:
         - push
         - tag
       branch_patterns:
-        - pattern: ios/port-bootstrap
+        - pattern: ios/launcher-folder-import
           include: true
           source: true
       tag_patterns:
