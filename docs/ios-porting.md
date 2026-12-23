@@ -41,7 +41,7 @@ This document tracks the native iOS port of Zero Hour Reforged. The target is an
 
 ## Known gaps at the start
 
-The upstream CMake platform detection currently names Windows, macOS, Linux and Android; iOS is not a first-class target. The POSIX entry point is currently a desktop `main()`, Android builds a shared `libmain.so`, and the macOS bundle target is not an iOS app bundle. These need explicit treatment before an IPA can be considered valid.
+The bootstrap now adds iOS platform detection, an arm64 app-bundle target, an iOS Info.plist, and an FFmpeg cross-build path. These changes have not yet been compiled on a macOS runner. The game still shares the desktop POSIX entry point; UIKit lifecycle, iOS file import, and runtime path resolution remain unfinished, so the current IPA target is only a compile/package milestone and must not be called playable.
 
 ## Status
 
