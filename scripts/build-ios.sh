@@ -67,6 +67,8 @@ BINARY="$APP/$EXECUTABLE"
 [ -f "$BINARY" ] || fail "The app executable '$EXECUTABLE' is missing."
 lipo -verify_arch arm64 "$BINARY" || fail "The app executable is not arm64."
 plutil -lint "$APP/Info.plist"
+/usr/libexec/PlistBuddy -c 'Print :UIFileSharingEnabled' "$APP/Info.plist" | grep -qx true || fail "Files sharing keys are missing: UIFileSharingEnabled must be true."
+/usr/libexec/PlistBuddy -c 'Print :LSSupportsOpeningDocumentsInPlace' "$APP/Info.plist" | grep -qx true || fail "Files sharing keys are missing: LSSupportsOpeningDocumentsInPlace must be true."
 
 IPA_DIR="$BUILD/ipa-work"
 rm -rf "$IPA_DIR"
