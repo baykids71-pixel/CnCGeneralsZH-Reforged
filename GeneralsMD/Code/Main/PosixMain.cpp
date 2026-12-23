@@ -138,7 +138,7 @@ static void ensureIosDocumentsDirectory()
 			fputs( "ZERO HOUR REFORGED - GAME DATA\n\n"
 				"Create a folder named 'Zero Hour Reforged' here.\n"
 				"Put the Zero Hour files in that folder, including INIZH.big.\n"
-				"Put the original Generals files (including Textures.big) in its ZH_Generals subfolder.\n"
+				"Put the original Generals files (including Textures.big) in its ZH_Generals or Generals subfolder.\n"
 				"Then close and reopen Zero Hour Reforged.\n", file );
 			fclose( file );
 		}
