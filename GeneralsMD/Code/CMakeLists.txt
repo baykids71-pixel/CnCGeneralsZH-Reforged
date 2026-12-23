@@ -1015,6 +1015,17 @@ if(ZH_PLATFORM_POSIX)
   # where -lm is accepted and does nothing.  Not keyed on Linux, so the next platform needs no edit.
   target_link_libraries(miniaudio INTERFACE Threads::Threads ${CMAKE_DL_LIBS} m)
 
+  # miniaudio's CoreAudio backend on iOS uses AVAudioSession and AudioUnit.
+  # These symbols live in AVFAudio and AudioToolbox; compiling miniaudio as
+  # Objective-C is not enough unless the final app links both frameworks.
+  if(ZH_PLATFORM_IOS)
+    find_library(AVFAUDIO_FRAMEWORK AVFAudio REQUIRED)
+    find_library(AUDIOTOOLBOX_FRAMEWORK AudioToolbox REQUIRED)
+    target_link_libraries(miniaudio INTERFACE
+      ${AVFAUDIO_FRAMEWORK}
+      ${AUDIOTOOLBOX_FRAMEWORK})
+  endif()
+
   # ---- The shader generators and what compiles their SDL3 GPU target (decision 4, D3) -----------
   # The generators are string building over a description; since ffstate.h they need nothing from
   # the DirectX SDK, so off Windows they are the same three libraries without d3d9.
