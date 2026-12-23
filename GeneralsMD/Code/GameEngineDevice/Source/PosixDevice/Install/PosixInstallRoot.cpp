@@ -40,7 +40,7 @@ const char ZERO_HOUR_ARCHIVE[] = "INIZH.big";
 const char BASE_GAME_ARCHIVE[] = "Textures.big";
 
 // Win32BIGFileSystem::init's places for the base game, relative to the Zero Hour folder.
-const char *const BASE_GAME_FOLDERS[] = { "", "ZH_Generals", "Generals", "Command & Conquer Generals", "../Command & Conquer Generals",
+const char *const BASE_GAME_FOLDERS[] = { "", "ZH_Generals", "Generals", "Command & Conquer Generals", "../Generals", "../Command & Conquer Generals",
 	"../Command & Conquer(tm) Generals" };
 const char FIRST_DECADE_GENERALS_FOLDER[] = "Command & Conquer(tm) Generals";
 
@@ -230,6 +230,7 @@ std::vector<std::string> PosixKnownInstallPlaces( const std::string &home )
 #if defined(ZH_PLATFORM_IOS)
 	// iOS has no desktop folder chooser. The Files app exposes this app's Documents directory.
 	// Try the named folder first, then the Documents root for users who copy the game files directly.
+	places.push_back( join( join( join( home, "Documents" ), "My Apps" ), "Zero Hour Reforged" ) );
 	places.push_back( join( join( home, "Documents" ), "Zero Hour Reforged" ) );
 	places.push_back( join( join( home, "Documents" ), "Zero Hour" ) );
 	places.push_back( join( home, "Documents" ) );
