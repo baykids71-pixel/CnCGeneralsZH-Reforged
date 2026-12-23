@@ -314,11 +314,14 @@ extern "C" int ZH_iOSRunLauncher(char *zeroHourPath, size_t zeroHourPathSize,
     __block BOOL accepted = NO;
     __block NSString *selectedZeroHour = nil;
     __block NSString *selectedGenerals = nil;
+    dispatch_semaphore_t semaphore = dispatch_semaphore_create(0);
 
     void (^showLauncher)(void) = ^{
+
         UIViewController *presenter = ZHTopViewController();
         if (!presenter) {
             finished = YES;
+            dispatch_semaphore_signal(semaphore);
             return;
         }
         launcher = [[ZHLauncherController alloc] init];
@@ -329,6 +332,7 @@ extern "C" int ZH_iOSRunLauncher(char *zeroHourPath, size_t zeroHourPathSize,
             selectedGenerals = [generals copy];
             [launcher dismissViewControllerAnimated:NO completion:^{
                 finished = YES;
+                dispatch_semaphore_signal(semaphore);
             }];
         };
         [presenter presentViewController:launcher animated:NO completion:nil];
@@ -339,10 +343,8 @@ extern "C" int ZH_iOSRunLauncher(char *zeroHourPath, size_t zeroHourPathSize,
         while (!finished)
             CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.02, true);
     } else {
-        dispatch_semaphore_t semaphore = dispatch_semaphore_create(0);
         dispatch_async(dispatch_get_main_queue(), showLauncher);
-        while (!finished)
-            dispatch_semaphore_wait(semaphore, DISPATCH_TIME_FOREVER);
+        dispatch_semaphore_wait(semaphore, DISPATCH_TIME_FOREVER);
     }
 
     if (!accepted || !selectedZeroHour || !selectedGenerals)
