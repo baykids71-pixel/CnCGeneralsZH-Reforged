@@ -442,7 +442,12 @@ static Bool chooseOverlays( int argc, char *argv[], std::vector<std::string> &ov
 
 	char exe[ 4096 ];
 	getExecutableDirectory( exe, sizeof( exe ), FALSE );
+	#if defined(ZH_PLATFORM_IOS)
+	// iOS places resources directly inside the .app bundle, beside the executable's directory.
+	static const char *const packaged[] = { "/Resources/Overlay" };
+#else
 	static const char *const packaged[] = { "/../Resources/Overlay", "/../share/zero-hour-reforged/overlay" };
+#endif
 	for (size_t i = 0; exe[0] != 0 && i < sizeof( packaged ) / sizeof( packaged[0] ); ++i)
 	{
 		const std::string candidate = std::string( exe ) + packaged[i];
