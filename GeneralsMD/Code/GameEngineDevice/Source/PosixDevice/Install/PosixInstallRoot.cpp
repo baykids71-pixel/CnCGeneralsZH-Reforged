@@ -285,6 +285,23 @@ bool PosixChooseInstallRoot( const PosixInstallRequest &request, PosixInstallCho
 	{
 		choice.root = argument;
 		choice.source = ROOT_FROM_ARGUMENT;
+
+		// The iOS launcher chooses the original Generals folder separately from Zero Hour.
+		// Keep the existing -root contract for every other caller; this optional companion
+		// argument only records the base-game path in Registry.ini for the engine's BIG reader.
+		const std::string generalsArgument = argumentValue( request.arguments, "-generals-root" );
+		if (!generalsArgument.empty())
+		{
+			const std::string generals = realOf( generalsArgument );
+			if (!isFolder( generals ) || !isGeneralsFolder( generals ))
+			{
+				choice.problem = "\"" + generalsArgument + "\" is not the original Command & Conquer Generals folder: "
+					"Textures.big was not found.";
+				return false;
+			}
+			choice.generals = generals;
+			choice.writeGeneralsInstallPath = true;
+		}
 		return true;
 	}
 
