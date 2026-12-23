@@ -17,7 +17,16 @@ static NSMutableArray<NSURL *> *gSecurityScopedURLs;
 
 static BOOL ZHHasFile(NSString *folder, NSString *name)
 {
-    return [[NSFileManager defaultManager] fileExistsAtPath:[folder stringByAppendingPathComponent:name]];
+    NSURL *directoryURL = [NSURL fileURLWithPath:folder isDirectory:YES];
+    NSFileCoordinator *coordinator = [[NSFileCoordinator alloc] initWithFilePresenter:nil];
+    __block BOOL found = NO;
+    NSError *coordinationError = nil;
+    [coordinator coordinateReadingItemAtURL:directoryURL options:0 error:&coordinationError
+                                byAccessor:^(NSURL *coordinatedURL) {
+        NSString *file = [[coordinatedURL URLByAppendingPathComponent:name] path];
+        found = [[NSFileManager defaultManager] fileExistsAtPath:file];
+    }];
+    return found && coordinationError == nil;
 }
 
 static BOOL ZHValidGeneralsFolder(NSURL *url)
@@ -199,12 +208,16 @@ static BOOL ZHValidZeroHourFolder(NSURL *url)
                               bookmarkDataIsStale:&stale
                                             error:&error];
     if (!url || error) return;
-    [url startAccessingSecurityScopedResource];
-    if (!gSecurityScopedURLs) gSecurityScopedURLs = [NSMutableArray array];
-    [gSecurityScopedURLs addObject:url];
+    if (![url startAccessingSecurityScopedResource])
+        return;
 
     BOOL valid = kind == 1 ? ZHValidGeneralsFolder(url) : ZHValidZeroHourFolder(url);
-    if (!valid) return;
+    if (!valid) {
+        [url stopAccessingSecurityScopedResource];
+        return;
+    }
+    if (!gSecurityScopedURLs) gSecurityScopedURLs = [NSMutableArray array];
+    [gSecurityScopedURLs addObject:url];
     if (kind == 1) {
         self.generalsURL = url;
         [self setStatus:self.generalsStatus selected:YES];
@@ -248,12 +261,18 @@ static BOOL ZHValidZeroHourFolder(NSURL *url)
 {
     NSURL *url = urls.firstObject;
     if (!url) return;
-    [url startAccessingSecurityScopedResource];
-    if (!gSecurityScopedURLs) gSecurityScopedURLs = [NSMutableArray array];
-    [gSecurityScopedURLs addObject:url];
+    if (![url startAccessingSecurityScopedResource]) {
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Akses folder ditolak"
+            message:@"iPadOS ora menehi akses menyang folder iki. Pilih folder maneh liwat Files."
+            preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+        [self presentViewController:alert animated:YES completion:nil];
+        return;
+    }
 
     BOOL valid = self.pickingKind == 1 ? ZHValidGeneralsFolder(url) : ZHValidZeroHourFolder(url);
     if (!valid) {
+        [url stopAccessingSecurityScopedResource];
         NSString *expected = self.pickingKind == 1 ? @"Textures.big" : @"INIZH.big";
         UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Folder ora valid"
             message:[NSString stringWithFormat:@"File %@ ora ditemokake ing folder sing dipilih.", expected]
@@ -264,14 +283,23 @@ static BOOL ZHValidZeroHourFolder(NSURL *url)
     }
 
     NSError *error = nil;
-    NSData *bookmark = [url bookmarkDataWithOptions:0
+    NSData *bookmark = [url bookmarkDataWithOptions:NSURLBookmarkCreationMinimalBookmark
                      includingResourceValuesForKeys:nil
                                       relativeToURL:nil
                                               error:&error];
-    if (bookmark) {
-        NSString *key = self.pickingKind == 1 ? kGeneralsBookmark : kZeroHourBookmark;
-        [[NSUserDefaults standardUserDefaults] setObject:bookmark forKey:key];
+    if (!bookmark) {
+        [url stopAccessingSecurityScopedResource];
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Ora bisa nyimpen pilihan folder"
+            message:@"Coba pilih folder maneh. iPadOS ora bisa nggawe akses sing tetep kanggo folder iki."
+            preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+        [self presentViewController:alert animated:YES completion:nil];
+        return;
     }
+    NSString *key = self.pickingKind == 1 ? kGeneralsBookmark : kZeroHourBookmark;
+    [[NSUserDefaults standardUserDefaults] setObject:bookmark forKey:key];
+    if (!gSecurityScopedURLs) gSecurityScopedURLs = [NSMutableArray array];
+    [gSecurityScopedURLs addObject:url];
 
     if (self.pickingKind == 1) {
         self.generalsURL = url;
