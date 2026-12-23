@@ -113,21 +113,43 @@ static SdlGameEngine::WindowRequest s_windowRequest = { FALSE, FALSE, FALSE, FAL
 #define GENERALS_GUID "685EAFF2-3216-4265-B047-251C5F4B82F3"
 
 #if defined(ZH_PLATFORM_IOS)
-/** Create the app's user-visible Files/Documents area on first launch. */
+/** Create the app's visible game-data folders in Files on first launch. */
+static bool ensureIosFolder( const char *path )
+{
+	if (mkdir( path, 0755 ) != 0 && errno != EEXIST)
+	{
+		fprintf( stderr, "generals: cannot create iOS game-data folder '%s': %s\n", path, strerror( errno ) );
+		return false;
+	}
+	struct stat status;
+	if (stat( path, &status ) != 0 || !S_ISDIR( status.st_mode ))
+	{
+		fprintf( stderr, "generals: iOS game-data path is not a folder: '%s'\n", path );
+		return false;
+	}
+	return true;
+}
+
 static void ensureIosDocumentsDirectory()
 {
 	const char *home = getenv( "HOME" );
 	if (home == NULL || home[0] == '\0')
 		return;
-	char documents[ PATH_MAX ];
-	if (snprintf( documents, sizeof( documents ), "%s/Documents", home ) >= (int)sizeof( documents ))
+
+	char documents[ PATH_MAX ], myApps[ PATH_MAX ], generals[ PATH_MAX ], zeroHour[ PATH_MAX ], readme[ PATH_MAX ];
+	if (snprintf( documents, sizeof( documents ), "%s/Documents", home ) >= (int)sizeof( documents )
+		|| !ensureIosFolder( documents ))
 		return;
-	if (mkdir( documents, 0755 ) != 0 && errno != EEXIST)
-	{
-		fprintf( stderr, "generals: cannot create iOS Documents folder '%s': %s\n", documents, strerror( errno ) );
+	if (snprintf( myApps, sizeof( myApps ), "%s/My Apps", documents ) >= (int)sizeof( myApps )
+		|| !ensureIosFolder( myApps ))
 		return;
-	}
-	char readme[ PATH_MAX ];
+	if (snprintf( generals, sizeof( generals ), "%s/Generals", myApps ) >= (int)sizeof( generals )
+		|| !ensureIosFolder( generals ))
+		return;
+	if (snprintf( zeroHour, sizeof( zeroHour ), "%s/Zero Hour Reforged", myApps ) >= (int)sizeof( zeroHour )
+		|| !ensureIosFolder( zeroHour ))
+		return;
+
 	if (snprintf( readme, sizeof( readme ), "%s/README-Game-Data.txt", documents ) >= (int)sizeof( readme ))
 		return;
 	if (access( readme, F_OK ) != 0)
@@ -136,11 +158,11 @@ static void ensureIosDocumentsDirectory()
 		if (file != NULL)
 		{
 			fputs( "ZERO HOUR REFORGED - GAME DATA\n\n"
-				"Create a folder named 'My Apps' here.\n"
-				"Inside My Apps, create two sibling folders: 'Generals' and 'Zero Hour Reforged'.\n"
-				"Put the original Generals files (including Textures.big) in My Apps/Generals.\n"
-				"Put the Zero Hour Reforged files (including INIZH.big) in My Apps/Zero Hour Reforged.\n"
-				"Then close and reopen Zero Hour Reforged.\n", file );
+				"Folders have been created automatically. In Files, open On My iPad > Zero Hour Reforged > My Apps.\n"
+				"Copy the original Generals game files (including Textures.big) into Generals.\n"
+				"Copy the Zero Hour game files (including INIZH.big) into Zero Hour Reforged.\n"
+				"Keep Generals and Zero Hour Reforged as sibling folders.\n"
+				"Then close and reopen the game.\n", file );
 			fclose( file );
 		}
 	}
