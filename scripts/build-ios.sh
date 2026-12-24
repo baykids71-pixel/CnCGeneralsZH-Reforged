@@ -87,7 +87,7 @@ plutil -lint "$APP/Info.plist"
 IPA_DIR="$BUILD/ipa-work"
 rm -rf "$IPA_DIR"
 mkdir -p "$IPA_DIR/Payload"
-ditto "$APP" "$IPA_DIR/Payload/generals.app"
+ditto "$APP" "$IPA_DIR/Payload/App.app"
 
 # Reject symlinks that escape the packaged app bundle.
 while IFS= read -r link; do
@@ -97,10 +97,10 @@ while IFS= read -r link; do
   esac
   resolved="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$link")"
   case "$resolved" in
-    "$(cd "$IPA_DIR/Payload/generals.app" && pwd -P)"/*) ;;
+    "$(cd "$IPA_DIR/Payload/App.app" && pwd -P)"/*) ;;
     *) echo "ERROR: escaping symlink: $link -> $target" >&2; exit 1 ;;
   esac
-done < <(find "$IPA_DIR/Payload/generals.app" -type l)
+done < <(find "$IPA_DIR/Payload/App.app" -type l)
 echo "Symlink validation passed."
 IPA="$BUILD/ZeroHourReforged-iOS-unsigned.ipa"
 rm -f "$IPA"
@@ -113,9 +113,9 @@ echo "[ios] App: $APP"
 echo "[ios] IPA: $IPA"
 echo "[ios] IPA size: $(du -h "$IPA" | awk '{print $1}')"
 # Validate the exact app bundle that will be placed in the IPA, not only the build output.
-PAYLOAD_APP="$IPA_DIR/Payload/generals.app"
+PAYLOAD_APP="$IPA_DIR/Payload/App.app"
 PAYLOAD_PLIST="$PAYLOAD_APP/Info.plist"
-[ -d "$PAYLOAD_APP" ] || fail "The IPA payload is missing Payload/generals.app."
+[ -d "$PAYLOAD_APP" ] || fail "The IPA payload is missing Payload/App.app."
 [ -f "$PAYLOAD_PLIST" ] || fail "The IPA payload is missing Info.plist."
 [ ! -L "$PAYLOAD_PLIST" ] || fail "The packaged Info.plist must be a regular file, not a symlink."
 plutil -lint "$PAYLOAD_PLIST"
@@ -130,16 +130,16 @@ INI_COUNT=$(find "$PAYLOAD_APP/Resources/Overlay/Data/INI" -type f | wc -l | tr 
 
 # Check the final archive itself and inspect its embedded Info.plist.
 unzip -tq "$IPA" || fail "The IPA archive failed its integrity test."
-PLIST_COUNT=$(unzip -Z -1 "$IPA" | grep -Fxc "Payload/generals.app/Info.plist" || true)
+PLIST_COUNT=$(unzip -Z -1 "$IPA" | grep -Fxc "Payload/App.app/Info.plist" || true)
 [ "$PLIST_COUNT" = 1 ] || fail "Expected exactly one root app Info.plist in the IPA, found $PLIST_COUNT."
 ROUNDTRIP="$BUILD/ipa-roundtrip"
 rm -rf "$ROUNDTRIP"
 mkdir -p "$ROUNDTRIP"
 unzip -q "$IPA" -d "$ROUNDTRIP" || fail "Could not extract the IPA for round-trip verification."
-cmp -s "$PAYLOAD_PLIST" "$ROUNDTRIP/Payload/generals.app/Info.plist" || fail "Extracted Info.plist differs from the packaged file."
+cmp -s "$PAYLOAD_PLIST" "$ROUNDTRIP/Payload/App.app/Info.plist" || fail "Extracted Info.plist differs from the packaged file."
 echo "[ios] Round-trip extraction preserved the root Info.plist."
 ARCHIVE_PLIST="$BUILD/ipa-Info.plist"
-unzip -p "$IPA" Payload/generals.app/Info.plist > "$ARCHIVE_PLIST"
+unzip -p "$IPA" Payload/App.app/Info.plist > "$ARCHIVE_PLIST"
 plutil -lint "$ARCHIVE_PLIST"
 ARCHIVE_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$ARCHIVE_PLIST")
 [ "$ARCHIVE_BUNDLE_ID" = "$BUNDLE_ID" ] || fail "The archived IPA has an invalid or missing bundle ID."
